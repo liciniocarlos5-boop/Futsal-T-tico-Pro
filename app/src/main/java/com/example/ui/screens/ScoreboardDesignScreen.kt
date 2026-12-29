@@ -42,6 +42,7 @@ import com.example.ui.theme.SpaceGroteskFontFamily
 import com.example.ui.theme.SurfaceWhite
 import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextPrimary
+import com.example.ui.theme.toFontFamily
 
 @Composable
 fun ScoreboardDesignScreen(
@@ -204,6 +205,8 @@ fun ScoreboardDesignScreen(
                             p2 = HalfState(clock = if (state.p2.clock > 0) state.p2.clock else 420),
                             matchDate = state.matchDate,
                             jornada = state.jornada.ifBlank { "12" },
+                            textFontFamily = state.scoreboardTextFont.toFontFamily(),
+                            numberFontFamily = state.scoreboardNumberFont.toFontFamily(),
                             onSetPlayingAway = {}
                         )
                         Box(

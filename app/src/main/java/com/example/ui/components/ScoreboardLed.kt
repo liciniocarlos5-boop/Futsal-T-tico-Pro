@@ -43,6 +43,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -87,6 +88,8 @@ fun ScoreboardLed(
     isPlayingAway: Boolean = false,
     onSetPlayingAway: (Boolean) -> Unit = {},
     ledColor: Color = LedGreen,
+    textFontFamily: FontFamily = SpaceGroteskFontFamily,
+    numberFontFamily: FontFamily = JetBrainsMonoFontFamily,
     modifier: Modifier = Modifier
 ) {
     Box(
@@ -123,6 +126,8 @@ fun ScoreboardLed(
                     onGoalChange = onHomeGoalChange,
                     onCycleFoul = onCycleHomeFoul,
                     ledColor = ledColor,
+                    textFontFamily = textFontFamily,
+                    numberFontFamily = numberFontFamily,
                     modifier = Modifier.weight(1f)
                 )
             } else {
@@ -144,6 +149,8 @@ fun ScoreboardLed(
                     onGoalChange = onAwayGoalChange,
                     onCycleFoul = onCycleAwayFoul,
                     ledColor = ledColor,
+                    textFontFamily = textFontFamily,
+                    numberFontFamily = numberFontFamily,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -168,7 +175,7 @@ fun ScoreboardLed(
                     Text(
                         text = "${period}ª PARTE",
                         color = if (isClockRunning) ledColor else LedLabelText,
-                        fontFamily = SpaceGroteskFontFamily,
+                        fontFamily = textFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 11.sp,
                         letterSpacing = 0.6.sp
@@ -178,7 +185,7 @@ fun ScoreboardLed(
                 Text(
                     text = formatClock(currentHalf.clock),
                     color = ledColor,
-                    fontFamily = JetBrainsMonoFontFamily,
+                    fontFamily = numberFontFamily,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 38.sp,
                     lineHeight = 40.sp,
@@ -231,6 +238,8 @@ fun ScoreboardLed(
                     onGoalChange = onAwayGoalChange,
                     onCycleFoul = onCycleAwayFoul,
                     ledColor = ledColor,
+                    textFontFamily = textFontFamily,
+                    numberFontFamily = numberFontFamily,
                     modifier = Modifier.weight(1f)
                 )
             } else {
@@ -252,6 +261,8 @@ fun ScoreboardLed(
                     onGoalChange = onHomeGoalChange,
                     onCycleFoul = onCycleHomeFoul,
                     ledColor = ledColor,
+                    textFontFamily = textFontFamily,
+                    numberFontFamily = numberFontFamily,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -278,6 +289,8 @@ private fun TeamScoreColumn(
     onGoalChange: (Int) -> Unit,
     onCycleFoul: () -> Unit,
     ledColor: Color,
+    textFontFamily: FontFamily = SpaceGroteskFontFamily,
+    numberFontFamily: FontFamily = JetBrainsMonoFontFamily,
     modifier: Modifier = Modifier
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
@@ -391,7 +404,7 @@ private fun TeamScoreColumn(
                 singleLine = true,
                 textStyle = TextStyle(
                     color = Color.White,
-                    fontFamily = SpaceGroteskFontFamily,
+                    fontFamily = textFontFamily,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 13.sp,
                     letterSpacing = 0.2.sp,
@@ -407,7 +420,7 @@ private fun TeamScoreColumn(
         Text(
             text = goals.toString(),
             color = ledColor,
-            fontFamily = JetBrainsMonoFontFamily,
+            fontFamily = numberFontFamily,
             fontWeight = FontWeight.ExtraBold,
             fontSize = 36.sp,
             lineHeight = 38.sp,
@@ -462,7 +475,7 @@ private fun TeamScoreColumn(
             Text(
                 text = if (fouls >= 5) "10M! $fouls/5" else "FALTAS $fouls/5",
                 color = if (fouls >= 5) LedDotRed else LedSubText,
-                fontFamily = JetBrainsMonoFontFamily,
+                fontFamily = numberFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 9.sp
             )

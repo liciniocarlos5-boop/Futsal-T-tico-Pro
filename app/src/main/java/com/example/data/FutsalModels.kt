@@ -17,9 +17,182 @@ enum class FutsalRoute(val title: String) {
     EPOCA("Estatísticas da Época"),
     PLACAR("Design do Placar"),
     ESQUEMAS("Esquemas Táticos"),
-    CORES("Personalizar Cores"),
+    CORES("Cores & Tipos de Letra"),
     TUTORIAL("Tutorial Completo"),
     PRIVACIDADE("Política de Privacidade")
+}
+
+enum class TextFontStyle(val label: String) {
+    SPACE_GROTESK("Moderna"),
+    INTER("Clássica"),
+    MONTSERRAT("Broadcast"),
+    OSWALD("Estádio"),
+    TEKO("Desportiva"),
+    BEBAS_NEUE("Impacto"),
+    CHAKRA_PETCH("Arena Tech");
+
+    companion object {
+        fun fromName(name: String): TextFontStyle =
+            entries.firstOrNull { it.name == name } ?: SPACE_GROTESK
+    }
+}
+
+enum class NumberFontStyle(val label: String) {
+    JETBRAINS_MONO("LED Mono"),
+    ORBITRON("Digital Sci-Fi"),
+    CHAKRA_PETCH("Arena Digital"),
+    TEKO("Camisola Pro"),
+    OSWALD("Bloco Estádio"),
+    BEBAS_NEUE("Impacto"),
+    SPACE_GROTESK("Geométrica");
+
+    companion object {
+        fun fromName(name: String): NumberFontStyle =
+            entries.firstOrNull { it.name == name } ?: JETBRAINS_MONO
+    }
+}
+
+enum class TacticalFormation(
+    val code: String,
+    val label: String,
+    val coords: List<Pair<Float, Float>>,
+    val roles: List<String>,
+    val links: List<Pair<Int, Int>>,
+    val isCustom: Boolean = false
+) {
+    LOSANGO_1_2_1(
+        code = "1-2-1",
+        label = "Losango",
+        coords = listOf(
+            0.50f to 0.81f, // 0: GR
+            0.50f to 0.20f, // 1: Pivô
+            0.21f to 0.45f, // 2: Ala Esq.
+            0.79f to 0.45f, // 3: Ala Dir.
+            0.50f to 0.57f  // 4: Fixo
+        ),
+        roles = listOf("Guarda-Redes", "Pivô", "Ala Esq.", "Ala Dir.", "Fixo"),
+        links = listOf(1 to 2, 1 to 3, 2 to 4, 3 to 4)
+    ),
+    QUADRADO_2_2(
+        code = "2-2",
+        label = "Quadrado",
+        coords = listOf(
+            0.50f to 0.82f, // 0: GR
+            0.28f to 0.26f, // 1: Avançado Esq.
+            0.72f to 0.26f, // 2: Avançado Dir.
+            0.28f to 0.57f, // 3: Fixo Esq.
+            0.72f to 0.57f  // 4: Fixo Dir.
+        ),
+        roles = listOf("Guarda-Redes", "Avançado Esq.", "Avançado Dir.", "Fixo Esq.", "Fixo Dir."),
+        links = listOf(1 to 2, 1 to 3, 2 to 4, 3 to 4)
+    ),
+    TRES_UM_3_1(
+        code = "3-1",
+        label = "Sistema 3-1",
+        coords = listOf(
+            0.50f to 0.83f, // 0: GR
+            0.50f to 0.19f, // 1: Pivô
+            0.19f to 0.47f, // 2: Ala Esq.
+            0.81f to 0.47f, // 3: Ala Dir.
+            0.50f to 0.59f  // 4: Fixo
+        ),
+        roles = listOf("Guarda-Redes", "Pivô", "Ala Esq.", "Ala Dir.", "Fixo"),
+        links = listOf(2 to 4, 4 to 3, 1 to 2, 1 to 3)
+    ),
+    QUATRO_ZERO_4_0(
+        code = "4-0",
+        label = "Sistema 4-0",
+        coords = listOf(
+            0.50f to 0.82f, // 0: GR
+            0.15f to 0.40f, // 1: Ala Esq.
+            0.85f to 0.40f, // 2: Ala Dir.
+            0.37f to 0.52f, // 3: Fixo Esq.
+            0.63f to 0.52f  // 4: Fixo Dir.
+        ),
+        roles = listOf("Guarda-Redes", "Ala Esq.", "Ala Dir.", "Fixo Esq.", "Fixo Dir."),
+        links = listOf(1 to 3, 3 to 4, 4 to 2)
+    ),
+    Y_1_1_2(
+        code = "1-1-2",
+        label = "Sistema Y",
+        coords = listOf(
+            0.50f to 0.83f, // 0: GR
+            0.26f to 0.21f, // 1: Avançado Esq.
+            0.74f to 0.21f, // 2: Avançado Dir.
+            0.50f to 0.39f, // 3: Médio
+            0.50f to 0.61f  // 4: Fixo
+        ),
+        roles = listOf("Guarda-Redes", "Avançado Esq.", "Avançado Dir.", "Médio", "Fixo"),
+        links = listOf(1 to 3, 2 to 3, 3 to 4)
+    ),
+    POWER_PLAY_5X4(
+        code = "5x4",
+        label = "GR-Linha",
+        coords = listOf(
+            0.50f to 0.60f, // 0: GR-Linha
+            0.28f to 0.21f, // 1: Pivô Esq.
+            0.72f to 0.21f, // 2: Pivô Dir.
+            0.17f to 0.45f, // 3: Ala Esq.
+            0.83f to 0.45f  // 4: Ala Dir.
+        ),
+        roles = listOf("GR-Linha", "Pivô Esq.", "Pivô Dir.", "Ala Esq.", "Ala Dir."),
+        links = listOf(0 to 3, 0 to 4, 3 to 1, 4 to 2, 1 to 2)
+    ),
+    CUSTOM_1(
+        code = "P1",
+        label = "Pers. 1",
+        coords = listOf(
+            0.50f to 0.81f,
+            0.50f to 0.21f,
+            0.22f to 0.45f,
+            0.78f to 0.45f,
+            0.50f to 0.58f
+        ),
+        roles = listOf("Guarda-Redes", "Pivô", "Ala Esq.", "Ala Dir.", "Fixo"),
+        links = emptyList(),
+        isCustom = true
+    ),
+    CUSTOM_2(
+        code = "P2",
+        label = "Pers. 2",
+        coords = listOf(
+            0.50f to 0.82f,
+            0.28f to 0.27f,
+            0.72f to 0.27f,
+            0.28f to 0.58f,
+            0.72f to 0.58f
+        ),
+        roles = listOf("Guarda-Redes", "Atleta 1", "Atleta 2", "Atleta 3", "Atleta 4"),
+        links = emptyList(),
+        isCustom = true
+    );
+
+    fun roleLabel(slotIdx: Int): String = roles.getOrElse(slotIdx) { "Suplente" }
+
+    companion object {
+        val presets: List<TacticalFormation> get() = entries.filter { !it.isCustom }
+        val customSlots: List<TacticalFormation> get() = entries.filter { it.isCustom }
+
+        fun fromName(name: String): TacticalFormation =
+            entries.firstOrNull { it.name == name } ?: LOSANGO_1_2_1
+
+        fun encodeCoords(coords: List<Pair<Float, Float>>): String =
+            coords.take(5).joinToString(";") { (x, y) ->
+                String.format(java.util.Locale.US, "%.3f,%.3f", x.coerceIn(0.12f, 0.88f), y.coerceIn(0.14f, 0.86f))
+            }
+
+        fun decodeCoords(raw: String, fallback: List<Pair<Float, Float>>): List<Pair<Float, Float>> {
+            if (raw.isBlank()) return fallback
+            val parsed = raw.split(";").mapNotNull { part ->
+                val xy = part.split(",")
+                if (xy.size != 2) return@mapNotNull null
+                val x = xy[0].trim().toFloatOrNull() ?: return@mapNotNull null
+                val y = xy[1].trim().toFloatOrNull() ?: return@mapNotNull null
+                x.coerceIn(0.12f, 0.88f) to y.coerceIn(0.14f, 0.86f)
+            }
+            return if (parsed.size == 5) parsed else fallback
+        }
+    }
 }
 
 enum class ScoreboardDesign(val label: String, val description: String) {
@@ -210,6 +383,14 @@ data class FutsalUiState(
     val jornada: String = "",
     val matchDate: String = todayDateFormatted(),
     val scoreboardDesign: ScoreboardDesign = ScoreboardDesign.LED_CLASSIC,
+    val showCourtAsList: Boolean = false,
+    val tacticalFormation: TacticalFormation = TacticalFormation.LOSANGO_1_2_1,
+    val customFormation1Coords: List<Pair<Float, Float>> = TacticalFormation.CUSTOM_1.coords,
+    val customFormation2Coords: List<Pair<Float, Float>> = TacticalFormation.CUSTOM_2.coords,
+    val scoreboardTextFont: TextFontStyle = TextFontStyle.SPACE_GROTESK,
+    val scoreboardNumberFont: NumberFontStyle = NumberFontStyle.JETBRAINS_MONO,
+    val playerTextFont: TextFontStyle = TextFontStyle.SPACE_GROTESK,
+    val playerNumberFont: NumberFontStyle = NumberFontStyle.SPACE_GROTESK,
     val crestPath: String? = null,
     val primaryColorHex: Int = DefaultPrimaryBlue.toArgbCompat(),
     val backgroundColorHex: Int = DefaultBackgroundSlate.toArgbCompat(),
@@ -250,6 +431,12 @@ data class FutsalUiState(
     val benchJerseyColor: Color get() = Color(benchJerseyColorHex)
     val ledColor: Color get() = Color(ledColorHex)
     val benchZebraColor: Color get() = Color(benchZebraColorHex)
+
+    fun coordsForFormation(formation: TacticalFormation): List<Pair<Float, Float>> = when (formation) {
+        TacticalFormation.CUSTOM_1 -> customFormation1Coords
+        TacticalFormation.CUSTOM_2 -> customFormation2Coords
+        else -> formation.coords
+    }
 }
 
 fun Color.toArgbCompat(): Int {

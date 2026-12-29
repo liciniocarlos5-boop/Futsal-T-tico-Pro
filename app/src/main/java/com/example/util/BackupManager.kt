@@ -61,6 +61,14 @@ object BackupManager {
             put("jornada", state.jornada)
             put("matchDate", state.matchDate)
             put("scoreboardDesign", state.scoreboardDesign.name)
+            put("showCourtAsList", state.showCourtAsList)
+            put("tacticalFormation", state.tacticalFormation.name)
+            put("customFormation1", com.example.data.TacticalFormation.encodeCoords(state.customFormation1Coords))
+            put("customFormation2", com.example.data.TacticalFormation.encodeCoords(state.customFormation2Coords))
+            put("scoreboardTextFont", state.scoreboardTextFont.name)
+            put("scoreboardNumberFont", state.scoreboardNumberFont.name)
+            put("playerTextFont", state.playerTextFont.name)
+            put("playerNumberFont", state.playerNumberFont.name)
             put("primaryColorHex", state.primaryColorHex)
             put("backgroundColorHex", state.backgroundColorHex)
             put("courtColorHex", state.courtColorHex)
@@ -269,6 +277,30 @@ object BackupManager {
             matchDate = settings.optString("matchDate", current.matchDate).ifBlank { com.example.data.todayDateFormatted() },
             scoreboardDesign = com.example.data.ScoreboardDesign.fromName(
                 settings.optString("scoreboardDesign", current.scoreboardDesign.name)
+            ),
+            showCourtAsList = settings.optBoolean("showCourtAsList", current.showCourtAsList),
+            tacticalFormation = com.example.data.TacticalFormation.fromName(
+                settings.optString("tacticalFormation", current.tacticalFormation.name)
+            ),
+            customFormation1Coords = com.example.data.TacticalFormation.decodeCoords(
+                settings.optString("customFormation1", ""),
+                current.customFormation1Coords
+            ),
+            customFormation2Coords = com.example.data.TacticalFormation.decodeCoords(
+                settings.optString("customFormation2", ""),
+                current.customFormation2Coords
+            ),
+            scoreboardTextFont = com.example.data.TextFontStyle.fromName(
+                settings.optString("scoreboardTextFont", current.scoreboardTextFont.name)
+            ),
+            scoreboardNumberFont = com.example.data.NumberFontStyle.fromName(
+                settings.optString("scoreboardNumberFont", current.scoreboardNumberFont.name)
+            ),
+            playerTextFont = com.example.data.TextFontStyle.fromName(
+                settings.optString("playerTextFont", current.playerTextFont.name)
+            ),
+            playerNumberFont = com.example.data.NumberFontStyle.fromName(
+                settings.optString("playerNumberFont", current.playerNumberFont.name)
             ),
             crestPath = crestPath,
             primaryColorHex = settings.optInt("primaryColorHex", current.primaryColorHex),

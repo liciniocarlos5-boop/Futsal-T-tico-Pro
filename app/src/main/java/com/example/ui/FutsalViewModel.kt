@@ -160,6 +160,68 @@ class FutsalViewModel(application: Application) : AndroidViewModel(application) 
         _snackbarEvents.tryEmit("Design do placar: ${design.label}")
     }
 
+    fun toggleCourtViewMode() {
+        val nextIsList = !_uiState.value.showCourtAsList
+        _uiState.update { it.copy(showCourtAsList = nextIsList) }
+        persistMatchTick()
+        _snackbarEvents.tryEmit(
+            if (nextIsList) "Modo Lista: os 5 atletas em campo estão agora em lista."
+            else "Modo Meia Quadra ativo."
+        )
+    }
+
+    fun setTacticalFormation(formation: com.example.data.TacticalFormation) {
+        if (_uiState.value.tacticalFormation == formation) return
+        _uiState.update { it.copy(tacticalFormation = formation) }
+        persistMatchTick()
+        _snackbarEvents.tryEmit("Sistema tático: ${formation.code} (${formation.label})")
+    }
+
+    fun saveCustomFormation(
+        formation: com.example.data.TacticalFormation,
+        coords: List<Pair<Float, Float>>
+    ) {
+        if (coords.size != 5) return
+        val clamped = coords.map { (x, y) ->
+            x.coerceIn(0.12f, 0.88f) to y.coerceIn(0.14f, 0.86f)
+        }
+        _uiState.update { s ->
+            when (formation) {
+                com.example.data.TacticalFormation.CUSTOM_1 -> s.copy(
+                    tacticalFormation = formation,
+                    customFormation1Coords = clamped
+                )
+                com.example.data.TacticalFormation.CUSTOM_2 -> s.copy(
+                    tacticalFormation = formation,
+                    customFormation2Coords = clamped
+                )
+                else -> s
+            }
+        }
+        persistMatchTick()
+        _snackbarEvents.tryEmit("Esquema guardado em ${formation.label}!")
+    }
+
+    fun setScoreboardTextFont(font: com.example.data.TextFontStyle) {
+        _uiState.update { it.copy(scoreboardTextFont = font) }
+        persistMatchTick()
+    }
+
+    fun setScoreboardNumberFont(font: com.example.data.NumberFontStyle) {
+        _uiState.update { it.copy(scoreboardNumberFont = font) }
+        persistMatchTick()
+    }
+
+    fun setPlayerTextFont(font: com.example.data.TextFontStyle) {
+        _uiState.update { it.copy(playerTextFont = font) }
+        persistMatchTick()
+    }
+
+    fun setPlayerNumberFont(font: com.example.data.NumberFontStyle) {
+        _uiState.update { it.copy(playerNumberFont = font) }
+        persistMatchTick()
+    }
+
     fun saveClubCrest(uri: Uri) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
@@ -474,7 +536,11 @@ class FutsalViewModel(application: Application) : AndroidViewModel(application) 
                 benchJerseyColorHex = JerseyBenchRed.toArgbCompat(),
                 ledColorHex = LedGreen.toArgbCompat(),
                 benchZebraColorHex = BenchZebraStripe.toArgbCompat(),
-                syncZebraWithBackground = false
+                syncZebraWithBackground = false,
+                scoreboardTextFont = com.example.data.TextFontStyle.SPACE_GROTESK,
+                scoreboardNumberFont = com.example.data.NumberFontStyle.JETBRAINS_MONO,
+                playerTextFont = com.example.data.TextFontStyle.SPACE_GROTESK,
+                playerNumberFont = com.example.data.NumberFontStyle.SPACE_GROTESK
             )
         }
         persistMatchTick()

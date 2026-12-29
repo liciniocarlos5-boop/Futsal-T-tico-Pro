@@ -61,6 +61,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -69,6 +70,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.example.data.FutsalUiState
 import com.example.data.PlayerState
+import com.example.data.TacticalFormation
 import com.example.data.formatClock
 import com.example.ui.components.FutsalCourt
 import com.example.ui.components.JerseyBadge
@@ -93,6 +95,7 @@ import com.example.ui.theme.SurfaceWhite
 import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
+import com.example.ui.theme.toFontFamily
 import com.example.ui.theme.zebraRowTones
 import com.example.util.ReportGenerator
 import kotlinx.coroutines.delay
@@ -120,11 +123,17 @@ fun GameScreen(
     onNewGame: () -> Unit,
     onOpenOfficialSheet: () -> Unit,
     onUndoLastGoal: () -> Unit,
+    onSelectFormation: (TacticalFormation) -> Unit = {},
+    onSaveCustomFormation: (TacticalFormation, List<Pair<Float, Float>>) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
     val listState = rememberLazyListState()
+    val sbTextFont = state.scoreboardTextFont.toFontFamily()
+    val sbNumFont = state.scoreboardNumberFont.toFontFamily()
+    val plTextFont = state.playerTextFont.toFontFamily()
+    val plNumFont = state.playerNumberFont.toFontFamily()
 
     var showNewGameDialog by remember { mutableStateOf(false) }
 
@@ -215,48 +224,156 @@ fun GameScreen(
                     p1 = state.p1,
                     p2 = state.p2,
                     matchDate = state.matchDate,
-                    jornada = state.jornada
+                    jornada = state.jornada,
+                    textFontFamily = sbTextFont,
+                    numberFontFamily = sbNumFont
                 )
             }
 
-            item(key = "court") {
-                FutsalCourt(
-                    players = state.players,
-                    selectedSlotIdx = state.selectedCourtIdx,
-                    draggingSrcIdx = draggingSrcIdx,
-                    dropHoverIdx = dropHoverIdx,
-                    onSelectCourt = onSelectCourt,
-                    onAddGoal = onAddGoal,
-                    onSlotBoundsChanged = { idx, rect -> slotBounds[idx] = rect },
-                    onDragStart = { idx, localOffset ->
-                        val bounds = slotBounds[idx] ?: return@FutsalCourt
-                        draggingSrcIdx = idx
-                        dragFingerRoot = bounds.topLeft + localOffset
-                        dropHoverIdx = computeDropTarget(dragFingerRoot, idx)
-                    },
-                    onDragBy = { dragAmount ->
-                        val src = draggingSrcIdx ?: return@FutsalCourt
-                        dragFingerRoot += dragAmount
-                        dropHoverIdx = computeDropTarget(dragFingerRoot, src)
-                    },
-                    onDragEnd = {
-                        val src = draggingSrcIdx
-                        val dst = dropHoverIdx
-                        if (src != null && dst != null && src != dst) {
-                            onSwapSlots(src, dst)
+            if (!state.showCourtAsList) {
+                item(key = "court") {
+                    FutsalCourt(
+                        players = state.players,
+                        selectedSlotIdx = state.selectedCourtIdx,
+                        draggingSrcIdx = draggingSrcIdx,
+                        dropHoverIdx = dropHoverIdx,
+                        onSelectCourt = onSelectCourt,
+                        onAddGoal = onAddGoal,
+                        onSlotBoundsChanged = { idx, rect -> slotBounds[idx] = rect },
+                        onDragStart = { idx, localOffset ->
+                            val bounds = slotBounds[idx] ?: return@FutsalCourt
+                            draggingSrcIdx = idx
+                            dragFingerRoot = bounds.topLeft + localOffset
+                            dropHoverIdx = computeDropTarget(dragFingerRoot, idx)
+                        },
+                        onDragBy = { dragAmount ->
+                            val src = draggingSrcIdx ?: return@FutsalCourt
+                            dragFingerRoot += dragAmount
+                            dropHoverIdx = computeDropTarget(dragFingerRoot, src)
+                        },
+                        onDragEnd = {
+                            val src = draggingSrcIdx
+                            val dst = dropHoverIdx
+                            if (src != null && dst != null && src != dst) {
+                                onSwapSlots(src, dst)
+                            }
+                            draggingSrcIdx = null
+                            dropHoverIdx = null
+                        },
+                        onDragCancel = {
+                            draggingSrcIdx = null
+                            dropHoverIdx = null
+                        },
+                        tacticalFormation = state.tacticalFormation,
+                        customFormation1Coords = state.customFormation1Coords,
+                        customFormation2Coords = state.customFormation2Coords,
+                        onSelectFormation = onSelectFormation,
+                        onSaveCustomFormation = onSaveCustomFormation,
+                        courtColor = state.courtColor,
+                        fieldJerseyColor = state.fieldJerseyColor,
+                        gkJerseyColor = state.gkJerseyColor,
+                        benchJerseyColor = state.benchJerseyColor,
+                        playerNumberFontFamily = plNumFont
+                    )
+                }
+            } else {
+                item(key = "court_list") {
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("court_list_card"),
+                        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 4.dp, vertical = 3.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(ActionGreen.copy(alpha = 0.14f))
+                                        .border(1.dp, ActionGreen.copy(alpha = 0.45f), RoundedCornerShape(6.dp))
+                                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                                ) {
+                                    Text(
+                                        text = "EM CAMPO (5)",
+                                        color = ActionGreen,
+                                        fontFamily = SpaceGroteskFontFamily,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 10.5.sp,
+                                        letterSpacing = 0.4.sp
+                                    )
+                                }
+                                Text(
+                                    text = if (state.selectedCourtIdx != null) {
+                                        "Toca noutro atleta p/ trocar"
+                                    } else {
+                                        "Toca ou arrasta p/ substituir"
+                                    },
+                                    color = if (state.selectedCourtIdx != null) MaterialTheme.colorScheme.primary else TextMuted,
+                                    fontSize = 10.sp,
+                                    fontWeight = if (state.selectedCourtIdx != null) FontWeight.Bold else FontWeight.Normal
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(3.dp))
+                            for (idx in 0 until minOf(5, state.players.size)) {
+                                val p = state.players[idx]
+                                val isZebra = idx % 2 == 1
+                                BenchPlayerRow(
+                                    slotIdx = idx,
+                                    player = p,
+                                    isZebra = isZebra,
+                                    isOnCourt = true,
+                                    isSelected = state.selectedCourtIdx == idx,
+                                    isDragging = draggingSrcIdx == idx,
+                                    isDropHover = dropHoverIdx == idx,
+                                    roleOverride = state.tacticalFormation.roleLabel(idx),
+                                    fieldJerseyColor = state.fieldJerseyColor,
+                                    gkJerseyColor = state.gkJerseyColor,
+                                    benchJerseyColor = state.benchJerseyColor,
+                                    zebraColor = state.benchZebraColor,
+                                    textFontFamily = plTextFont,
+                                    numberFontFamily = plNumFont,
+                                    onBoundsChanged = { rect -> slotBounds[idx] = rect },
+                                    onTap = { onSelectCourt(idx) },
+                                    onAddGoal = { onAddGoal(idx) },
+                                    onToggleYellow = { onToggleCard(idx, true) },
+                                    onToggleRed = { onToggleCard(idx, false) },
+                                    onDragStart = { localOffset ->
+                                        val bounds = slotBounds[idx] ?: return@BenchPlayerRow
+                                        draggingSrcIdx = idx
+                                        dragFingerRoot = bounds.topLeft + localOffset
+                                        dropHoverIdx = computeDropTarget(dragFingerRoot, idx)
+                                    },
+                                    onDragBy = { dragAmount ->
+                                        val src = draggingSrcIdx ?: return@BenchPlayerRow
+                                        dragFingerRoot += dragAmount
+                                        dropHoverIdx = computeDropTarget(dragFingerRoot, src)
+                                    },
+                                    onDragEnd = {
+                                        val src = draggingSrcIdx
+                                        val dst = dropHoverIdx
+                                        if (src != null && dst != null && src != dst) {
+                                            onSwapSlots(src, dst)
+                                        }
+                                        draggingSrcIdx = null
+                                        dropHoverIdx = null
+                                    },
+                                    onDragCancel = {
+                                        draggingSrcIdx = null
+                                        dropHoverIdx = null
+                                    }
+                                )
+                            }
                         }
-                        draggingSrcIdx = null
-                        dropHoverIdx = null
-                    },
-                    onDragCancel = {
-                        draggingSrcIdx = null
-                        dropHoverIdx = null
-                    },
-                    courtColor = state.courtColor,
-                    fieldJerseyColor = state.fieldJerseyColor,
-                    gkJerseyColor = state.gkJerseyColor,
-                    benchJerseyColor = state.benchJerseyColor
-                )
+                    }
+                }
             }
 
             item(key = "bench") {
@@ -267,6 +384,26 @@ fun GameScreen(
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
+                        if (state.showCourtAsList) {
+                            val benchCount = (state.players.size - 5).coerceAtLeast(0)
+                            Box(
+                                modifier = Modifier
+                                    .padding(start = 4.dp, bottom = 4.dp, top = 2.dp)
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(ActionSlate.copy(alpha = 0.12f))
+                                    .border(1.dp, BorderSlate, RoundedCornerShape(6.dp))
+                                    .padding(horizontal = 8.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    text = "SUPLENTES ($benchCount)",
+                                    color = TextSecondary,
+                                    fontFamily = SpaceGroteskFontFamily,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 10.5.sp,
+                                    letterSpacing = 0.4.sp
+                                )
+                            }
+                        }
                         for (idx in 5 until state.players.size) {
                             if (idx == 12) {
                                 HorizontalDivider(
@@ -281,12 +418,16 @@ fun GameScreen(
                                 slotIdx = idx,
                                 player = p,
                                 isZebra = isZebra,
+                                isOnCourt = false,
+                                isSelected = false,
                                 isDragging = draggingSrcIdx == idx,
                                 isDropHover = dropHoverIdx == idx,
                                 fieldJerseyColor = state.fieldJerseyColor,
                                 gkJerseyColor = state.gkJerseyColor,
                                 benchJerseyColor = state.benchJerseyColor,
                                 zebraColor = state.benchZebraColor,
+                                textFontFamily = plTextFont,
+                                numberFontFamily = plNumFont,
                                 onBoundsChanged = { rect -> slotBounds[idx] = rect },
                                 onTap = { onTapBench(idx) },
                                 onAddGoal = { onAddGoal(idx) },
@@ -422,6 +563,7 @@ fun GameScreen(
                     width = 56.dp,
                     height = 54.dp,
                     fontSize = 19.sp,
+                    numberFontFamily = plNumFont,
                     modifier = Modifier.shadow(10.dp, RoundedCornerShape(12.dp))
                 )
                 Box(
@@ -471,17 +613,31 @@ private suspend fun androidx.compose.foundation.lazy.LazyListState.scrollBy(valu
     dispatchRawDelta(value)
 }
 
+private fun courtRoleLabel(slotIdx: Int): String = when (slotIdx) {
+    0 -> "Guarda-Redes"
+    1 -> "Pivô"
+    2 -> "Ala Esq."
+    3 -> "Ala Dir."
+    4 -> "Fixo"
+    else -> "Suplente"
+}
+
 @Composable
 private fun BenchPlayerRow(
     slotIdx: Int,
     player: PlayerState,
     isZebra: Boolean,
+    isOnCourt: Boolean,
+    isSelected: Boolean,
     isDragging: Boolean,
     isDropHover: Boolean,
+    roleOverride: String? = null,
     fieldJerseyColor: Color,
     gkJerseyColor: Color,
     benchJerseyColor: Color,
     zebraColor: Color,
+    textFontFamily: FontFamily,
+    numberFontFamily: FontFamily,
     onBoundsChanged: (Rect) -> Unit,
     onTap: () -> Unit,
     onAddGoal: () -> Unit,
@@ -496,8 +652,11 @@ private fun BenchPlayerRow(
     val bgColor by animateColorAsState(
         targetValue = when {
             isDropHover -> DropHoverBlueBg
+            isSelected -> DropHoverBlueBg.copy(alpha = 0.72f)
             player.rc -> CardRedBg
             player.yc -> CardYellowBg
+            isOnCourt && isZebra -> Color(0xFFF0FDF4)
+            isOnCourt -> Color(0xFFFFFFFF)
             isZebra -> zebraDark
             else -> zebraLight
         },
@@ -511,6 +670,7 @@ private fun BenchPlayerRow(
     val accentBorder = when {
         player.rc -> CardRedAccent
         player.yc -> CardYellowAccent
+        isOnCourt -> ActionGreen
         else -> Color.Transparent
     }
     val (jerseyColor, inkColor) = jerseyColorsForSlot(
@@ -529,10 +689,10 @@ private fun BenchPlayerRow(
             .clip(RoundedCornerShape(8.dp))
             .background(bgColor)
             .then(
-                if (isDropHover) {
-                    Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(8.dp))
-                } else {
-                    Modifier.border(0.5.dp, BorderLight, RoundedCornerShape(8.dp))
+                when {
+                    isDropHover -> Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(8.dp))
+                    isSelected -> Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(8.dp))
+                    else -> Modifier.border(0.5.dp, BorderLight, RoundedCornerShape(8.dp))
                 }
             )
             .pointerInput(slotIdx) {
@@ -548,7 +708,7 @@ private fun BenchPlayerRow(
             }
             .clickable { onTap() }
             .padding(start = 2.dp, end = 6.dp, top = 3.dp, bottom = 3.dp)
-            .testTag("bench_row_$slotIdx"),
+            .testTag(if (isOnCourt) "court_list_row_$slotIdx" else "bench_row_$slotIdx"),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
@@ -581,24 +741,54 @@ private fun BenchPlayerRow(
                 textColor = inkColor,
                 width = 36.dp,
                 height = 34.dp,
-                fontSize = 13.sp
+                fontSize = 13.sp,
+                numberFontFamily = numberFontFamily
             )
             Spacer(modifier = Modifier.width(8.dp))
 
             Column {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Text(
+                        text = player.name.ifBlank { "---" },
+                        color = rowPrimaryText,
+                        fontFamily = textFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (player.goals > 0) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(ActionGreen.copy(alpha = 0.14f))
+                                .border(0.8.dp, ActionGreen.copy(alpha = 0.45f), RoundedCornerShape(6.dp))
+                                .padding(horizontal = 4.dp, vertical = 1.dp)
+                        ) {
+                            Text(
+                                text = "⚽${player.goals}",
+                                color = ActionGreen,
+                                fontFamily = numberFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 9.5.sp
+                            )
+                        }
+                    }
+                }
                 Text(
-                    text = player.name.ifBlank { "---" },
-                    color = rowPrimaryText,
-                    fontFamily = SpaceGroteskFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = if (player.isGr) "Guarda-Redes Suplente" else "Suplente",
-                    color = rowMutedText,
+                    text = if (isOnCourt) {
+                        roleOverride ?: courtRoleLabel(slotIdx)
+                    } else if (player.isGr) {
+                        "Guarda-Redes Suplente"
+                    } else {
+                        "Suplente"
+                    },
+                    color = if (isOnCourt && !isDarkBg) ActionGreen else rowMutedText,
                     fontSize = 10.sp,
+                    fontWeight = if (isOnCourt) FontWeight.SemiBold else FontWeight.Normal,
                     maxLines = 1
                 )
             }
@@ -612,27 +802,27 @@ private fun BenchPlayerRow(
                 label = "+⚽",
                 lit = false,
                 onClick = onAddGoal,
-                testTag = "bench_goal_btn_$slotIdx",
+                testTag = if (isOnCourt) "court_list_goal_btn_$slotIdx" else "bench_goal_btn_$slotIdx",
                 contentDesc = "Marcar golo ${player.name}"
             )
             BenchBadgeButton(
                 label = "🟨",
                 lit = player.yc,
                 onClick = onToggleYellow,
-                testTag = "bench_yc_btn_$slotIdx",
+                testTag = if (isOnCourt) "court_list_yc_btn_$slotIdx" else "bench_yc_btn_$slotIdx",
                 contentDesc = "Cartão amarelo ${player.name}"
             )
             BenchBadgeButton(
                 label = "🟥",
                 lit = player.rc,
                 onClick = onToggleRed,
-                testTag = "bench_rc_btn_$slotIdx",
+                testTag = if (isOnCourt) "court_list_rc_btn_$slotIdx" else "bench_rc_btn_$slotIdx",
                 contentDesc = "Cartão vermelho ${player.name}"
             )
             Text(
                 text = formatClock(player.sec),
                 color = rowSecondaryText,
-                fontFamily = JetBrainsMonoFontFamily,
+                fontFamily = numberFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 11.sp,
                 modifier = Modifier.padding(start = 2.dp)

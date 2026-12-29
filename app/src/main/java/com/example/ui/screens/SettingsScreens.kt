@@ -6,11 +6,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -58,10 +57,13 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.FutsalUiState
+import com.example.data.NumberFontStyle
+import com.example.data.TextFontStyle
 import com.example.data.toArgbCompat
 import com.example.ui.components.JerseyBadge
 import com.example.ui.components.jerseyColorsForSlot
@@ -89,6 +91,7 @@ import com.example.ui.theme.SurfaceWhite
 import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
+import com.example.ui.theme.toFontFamily
 import com.example.ui.theme.zebraRowTones
 
 private data class ColorEditorTarget(
@@ -109,6 +112,10 @@ fun ColorsSettingsScreen(
     onSetLed: (Int) -> Unit,
     onSetBenchZebra: (Int) -> Unit,
     onSetSyncZebraWithBackground: (Boolean) -> Unit,
+    onSetScoreboardTextFont: (TextFontStyle) -> Unit,
+    onSetScoreboardNumberFont: (NumberFontStyle) -> Unit,
+    onSetPlayerTextFont: (TextFontStyle) -> Unit,
+    onSetPlayerNumberFont: (NumberFontStyle) -> Unit,
     onResetColors: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -116,35 +123,51 @@ fun ColorsSettingsScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        contentPadding = PaddingValues(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         item(key = "colors_preview") {
             ColorThemePreviewCard(state = state)
+        }
+
+        item(key = "fonts_picker") {
+            FontSettingsCard(
+                state = state,
+                onSetScoreboardTextFont = onSetScoreboardTextFont,
+                onSetScoreboardNumberFont = onSetScoreboardNumberFont,
+                onSetPlayerTextFont = onSetPlayerTextFont,
+                onSetPlayerNumberFont = onSetPlayerNumberFont
+            )
         }
 
         item(key = "colors_picker") {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(10.dp),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Text(
-                        text = "Personalizar Cores da App",
-                        fontFamily = SpaceGroteskFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 17.sp,
-                        color = TextPrimary
-                    )
-                    Text(
-                        text = "Escolhe uma cor rápida ou toca em Editar (lápis) para definir qualquer cor RGB / Hex.",
-                        fontSize = 12.sp,
-                        color = TextMuted
-                    )
+                Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Cores da App",
+                            fontFamily = SpaceGroteskFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp,
+                            color = TextPrimary
+                        )
+                        Text(
+                            text = "Desliza p/ ver mais • ✎ RGB/Hex",
+                            fontSize = 10.sp,
+                            color = TextMuted
+                        )
+                    }
 
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
 
                     ColorSection(
                         title = "1. Cor Principal (Barra & Botões)",
@@ -194,7 +217,6 @@ fun ColorsSettingsScreen(
                         },
                         tagPrefix = "zebra",
                         extraContent = {
-                            Spacer(modifier = Modifier.height(8.dp))
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -204,25 +226,18 @@ fun ColorsSettingsScreen(
                                     .clickable {
                                         onSetSyncZebraWithBackground(!state.syncZebraWithBackground)
                                     }
-                                    .padding(horizontal = 10.dp, vertical = 4.dp)
+                                    .padding(horizontal = 8.dp, vertical = 2.dp)
                                     .testTag("sync_zebra_bg_row"),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                                    Text(
-                                        text = "Acompanhar cor do fundo da app",
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 12.sp,
-                                        color = TextPrimary
-                                    )
-                                    Text(
-                                        text = "Ao mudar o fundo da app, o efeito zebra assume a mesma cor.",
-                                        fontSize = 11.sp,
-                                        color = TextMuted,
-                                        lineHeight = 14.sp
-                                    )
-                                }
+                                Text(
+                                    text = "Zebra acompanha fundo da app",
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 11.sp,
+                                    color = TextPrimary,
+                                    modifier = Modifier.weight(1f).padding(end = 6.dp)
+                                )
                                 Switch(
                                     checked = state.syncZebraWithBackground,
                                     onCheckedChange = onSetSyncZebraWithBackground,
@@ -317,7 +332,7 @@ fun ColorsSettingsScreen(
                         tagPrefix = "led"
                     )
 
-                    Spacer(modifier = Modifier.height(18.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
 
                     Button(
                         onClick = onResetColors,
@@ -329,9 +344,10 @@ fun ColorsSettingsScreen(
                             .testTag("reset_colors_btn")
                     ) {
                         Text(
-                            text = "Repor Cores Originais",
+                            text = "Repor Cores e Letras Originais",
                             fontFamily = SpaceGroteskFontFamily,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.5.sp
                         )
                     }
                 }
@@ -717,113 +733,303 @@ private fun ColorThemePreviewCard(state: FutsalUiState) {
     val zebraLightInk = if (zebraLight.luminance() > 0.45f) TextPrimary else Color.White
     val zebraDarkInk = if (zebraDark.luminance() > 0.45f) TextPrimary else Color.White
 
+    val sbTextFont = state.scoreboardTextFont.toFontFamily()
+    val sbNumFont = state.scoreboardNumberFont.toFontFamily()
+    val plTextFont = state.playerTextFont.toFontFamily()
+    val plNumFont = state.playerNumberFont.toFontFamily()
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = state.backgroundColor),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(10.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         border = androidx.compose.foundation.BorderStroke(1.dp, BorderSlate)
     ) {
         Column {
-            // Mini top bar preview
+            // Compact mini top bar preview
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(state.primaryColor)
-                    .padding(horizontal = 12.dp, vertical = 7.dp)
+                    .padding(horizontal = 10.dp, vertical = 4.dp)
             ) {
                 Text(
                     text = "PRÉ-VISUALIZAÇÃO",
                     color = topBarInk,
                     fontFamily = SpaceGroteskFontFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 11.sp
+                    fontSize = 9.5.sp
                 )
             }
 
             Column(
-                modifier = Modifier.padding(10.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                modifier = Modifier.padding(8.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp)
             ) {
-                // Mini LED bar
+                // Compact mini LED bar
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(RoundedCornerShape(6.dp))
                         .background(Brush.verticalGradient(listOf(LedBgTop, LedBgBottom)))
-                        .border(1.dp, LedBorder, RoundedCornerShape(8.dp))
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                        .border(1.dp, LedBorder, RoundedCornerShape(6.dp))
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
+                        text = state.homeName,
+                        color = Color.White,
+                        fontFamily = sbTextFont,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 9.5.sp,
+                        maxLines = 1
+                    )
+                    Text(
                         text = "02",
                         color = state.ledColor,
-                        fontFamily = JetBrainsMonoFontFamily,
+                        fontFamily = sbNumFont,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp
+                        fontSize = 15.sp
                     )
                     Text(
                         text = "12:34",
                         color = state.ledColor,
-                        fontFamily = JetBrainsMonoFontFamily,
+                        fontFamily = sbNumFont,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp
+                        fontSize = 12.sp
                     )
                     Text(
                         text = "01",
                         color = state.ledColor,
-                        fontFamily = JetBrainsMonoFontFamily,
+                        fontFamily = sbNumFont,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp
+                        fontSize = 15.sp
+                    )
+                    Text(
+                        text = state.awayName,
+                        color = Color.White,
+                        fontFamily = sbTextFont,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 9.5.sp,
+                        maxLines = 1
                     )
                 }
 
-                // Mini court strip with the 3 jersey previews
+                // Side-by-side compact court jersey strip + mini zebra bench rows
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(state.courtColor)
-                        .border(2.dp, courtBorder, RoundedCornerShape(8.dp))
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    MiniJerseyPreview(number = "1", label = "GR", fill = gkFill, ink = gkInk)
-                    MiniJerseyPreview(number = "10", label = "Campo", fill = fieldFill, ink = fieldInk)
-                    MiniJerseyPreview(number = "4", label = "Suplente", fill = benchFill, ink = benchInk)
-                }
-
-                // Mini zebra bench preview (two tones of the same base color)
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(8.dp))
-                        .border(1.dp, BorderSlate, RoundedCornerShape(8.dp))
-                ) {
                     Row(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .background(zebraLight)
-                            .padding(horizontal = 10.dp, vertical = 4.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                            .weight(1f)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(state.courtColor)
+                            .border(1.5.dp, courtBorder, RoundedCornerShape(6.dp))
+                            .padding(horizontal = 6.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("#4 NUNO", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = zebraLightInk)
-                        Text("04:12", fontSize = 10.sp, fontFamily = JetBrainsMonoFontFamily, color = zebraLightInk.copy(alpha = 0.85f))
+                        MiniJerseyPreview(number = "1", label = "GR", fill = gkFill, ink = gkInk, numFont = plNumFont)
+                        MiniJerseyPreview(number = "10", label = "Cmp", fill = fieldFill, ink = fieldInk, numFont = plNumFont)
+                        MiniJerseyPreview(number = "4", label = "Bnc", fill = benchFill, ink = benchInk, numFont = plNumFont)
                     }
-                    Row(
+
+                    Column(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .background(zebraDark)
-                            .padding(horizontal = 10.dp, vertical = 4.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                            .weight(1f)
+                            .clip(RoundedCornerShape(6.dp))
+                            .border(1.dp, BorderSlate, RoundedCornerShape(6.dp))
                     ) {
-                        Text("#14 GONÇALO", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = zebraDarkInk)
-                        Text("03:45", fontSize = 10.sp, fontFamily = JetBrainsMonoFontFamily, color = zebraDarkInk.copy(alpha = 0.85f))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(zebraLight)
+                                .padding(horizontal = 6.dp, vertical = 3.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text("#4 NUNO", fontSize = 9.5.sp, fontFamily = plTextFont, fontWeight = FontWeight.Bold, color = zebraLightInk, maxLines = 1)
+                            Text("04:12", fontSize = 9.5.sp, fontFamily = plNumFont, fontWeight = FontWeight.Bold, color = zebraLightInk.copy(alpha = 0.85f))
+                        }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(zebraDark)
+                                .padding(horizontal = 6.dp, vertical = 3.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text("#14 GONÇ.", fontSize = 9.5.sp, fontFamily = plTextFont, fontWeight = FontWeight.Bold, color = zebraDarkInk, maxLines = 1)
+                            Text("03:45", fontSize = 9.5.sp, fontFamily = plNumFont, fontWeight = FontWeight.Bold, color = zebraDarkInk.copy(alpha = 0.85f))
+                        }
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun FontSettingsCard(
+    state: FutsalUiState,
+    onSetScoreboardTextFont: (TextFontStyle) -> Unit,
+    onSetScoreboardNumberFont: (NumberFontStyle) -> Unit,
+    onSetPlayerTextFont: (TextFontStyle) -> Unit,
+    onSetPlayerNumberFont: (NumberFontStyle) -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+        shape = RoundedCornerShape(10.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Tipos de Letra & Números",
+                    fontFamily = SpaceGroteskFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
+                    color = TextPrimary
+                )
+                Text(
+                    text = "Desliza →",
+                    fontSize = 10.sp,
+                    color = TextMuted
+                )
+            }
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            Text("Placar — Letras", fontWeight = FontWeight.Bold, fontSize = 11.sp, color = TextSecondary)
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                TextFontStyle.entries.forEach { fontOpt ->
+                    FontOptionChip(
+                        label = fontOpt.label,
+                        sample = "AB",
+                        fontFamily = fontOpt.toFontFamily(),
+                        selected = state.scoreboardTextFont == fontOpt,
+                        testTag = "font_sb_text_${fontOpt.name.lowercase()}",
+                        onClick = { onSetScoreboardTextFont(fontOpt) }
+                    )
+                }
+            }
+
+            ColorSectionDivider()
+
+            Text("Placar — Números", fontWeight = FontWeight.Bold, fontSize = 11.sp, color = TextSecondary)
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                NumberFontStyle.entries.forEach { fontOpt ->
+                    FontOptionChip(
+                        label = fontOpt.label,
+                        sample = "12",
+                        fontFamily = fontOpt.toFontFamily(),
+                        selected = state.scoreboardNumberFont == fontOpt,
+                        testTag = "font_sb_num_${fontOpt.name.lowercase()}",
+                        onClick = { onSetScoreboardNumberFont(fontOpt) }
+                    )
+                }
+            }
+
+            ColorSectionDivider()
+
+            Text("Atletas — Letras", fontWeight = FontWeight.Bold, fontSize = 11.sp, color = TextSecondary)
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                TextFontStyle.entries.forEach { fontOpt ->
+                    FontOptionChip(
+                        label = fontOpt.label,
+                        sample = "AB",
+                        fontFamily = fontOpt.toFontFamily(),
+                        selected = state.playerTextFont == fontOpt,
+                        testTag = "font_pl_text_${fontOpt.name.lowercase()}",
+                        onClick = { onSetPlayerTextFont(fontOpt) }
+                    )
+                }
+            }
+
+            ColorSectionDivider()
+
+            Text("Atletas — Números", fontWeight = FontWeight.Bold, fontSize = 11.sp, color = TextSecondary)
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                NumberFontStyle.entries.forEach { fontOpt ->
+                    FontOptionChip(
+                        label = fontOpt.label,
+                        sample = "10",
+                        fontFamily = fontOpt.toFontFamily(),
+                        selected = state.playerNumberFont == fontOpt,
+                        testTag = "font_pl_num_${fontOpt.name.lowercase()}",
+                        onClick = { onSetPlayerNumberFont(fontOpt) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FontOptionChip(
+    label: String,
+    sample: String,
+    fontFamily: FontFamily,
+    selected: Boolean,
+    testTag: String,
+    onClick: () -> Unit
+) {
+    val primary = MaterialTheme.colorScheme.primary
+    val bg = if (selected) primary else SurfaceSubtle
+    val border = if (selected) primary else BorderSlate
+    val textColor = if (selected) {
+        if (primary.luminance() > 0.55f) TextPrimary else Color.White
+    } else {
+        TextPrimary
+    }
+    Box(
+        modifier = Modifier
+            .minimumInteractiveComponentSize()
+            .clickable { onClick() }
+            .testTag(testTag),
+        contentAlignment = Alignment.Center
+    ) {
+        Row(
+            modifier = Modifier
+                .clip(RoundedCornerShape(7.dp))
+                .background(bg)
+                .border(1.dp, border, RoundedCornerShape(7.dp))
+                .padding(horizontal = 7.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(
+                text = sample,
+                color = textColor,
+                fontFamily = fontFamily,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 12.5.sp
+            )
+            Text(
+                text = label,
+                color = textColor.copy(alpha = if (selected) 0.95f else 0.78f),
+                fontSize = 10.sp,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                maxLines = 1
+            )
         }
     }
 }
@@ -833,28 +1039,29 @@ private fun MiniJerseyPreview(
     number: String,
     label: String,
     fill: Color,
-    ink: Color
+    ink: Color,
+    numFont: FontFamily = SpaceGroteskFontFamily
 ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         JerseyBadge(
             number = number,
             jerseyColor = fill,
             textColor = ink,
-            width = 40.dp,
-            height = 38.dp,
-            fontSize = 13.sp
+            width = 28.dp,
+            height = 26.dp,
+            fontSize = 10.sp,
+            numberFontFamily = numFont
         )
-        Spacer(modifier = Modifier.height(2.dp))
         Box(
             modifier = Modifier
-                .clip(RoundedCornerShape(6.dp))
+                .clip(RoundedCornerShape(4.dp))
                 .background(Color(0xD90F172A))
-                .padding(horizontal = 6.dp, vertical = 1.dp)
+                .padding(horizontal = 4.dp, vertical = 0.5.dp)
         ) {
             Text(
                 text = label,
                 color = Color.White,
-                fontSize = 10.sp,
+                fontSize = 8.sp,
                 fontWeight = FontWeight.Bold
             )
         }
@@ -864,13 +1071,12 @@ private fun MiniJerseyPreview(
 @Composable
 private fun ColorSectionDivider() {
     HorizontalDivider(
-        modifier = Modifier.padding(vertical = 12.dp),
-        thickness = 1.dp,
+        modifier = Modifier.padding(vertical = 3.dp),
+        thickness = 0.8.dp,
         color = BorderLight
     )
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ColorSection(
     title: String,
@@ -891,7 +1097,7 @@ private fun ColorSection(
         Text(
             text = title,
             fontWeight = FontWeight.Bold,
-            fontSize = 13.sp,
+            fontSize = 11.5.sp,
             color = TextSecondary,
             modifier = Modifier.weight(1f)
         )
@@ -899,14 +1105,16 @@ private fun ColorSection(
             text = argbToHexString(selectedArgb),
             fontFamily = JetBrainsMonoFontFamily,
             fontWeight = FontWeight.Bold,
-            fontSize = 10.sp,
+            fontSize = 9.5.sp,
             color = TextMuted
         )
     }
-    Spacer(modifier = Modifier.height(8.dp))
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(0.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
         colors.forEachIndexed { idx, color ->
             val argb = color.toArgbCompat()
@@ -947,11 +1155,11 @@ private fun EditCustomColorCircle(
     ) {
         Box(
             modifier = Modifier
-                .size(42.dp)
+                .size(28.dp)
                 .clip(CircleShape)
                 .background(bg)
                 .border(
-                    width = if (activeColor != null) 3.dp else 1.5.dp,
+                    width = if (activeColor != null) 2.5.dp else 1.2.dp,
                     color = if (activeColor != null) TextPrimary else BorderSlate,
                     shape = CircleShape
                 ),
@@ -961,7 +1169,7 @@ private fun EditCustomColorCircle(
                 imageVector = Icons.Filled.Edit,
                 contentDescription = "Editar cor personalizada",
                 tint = iconTint,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(14.dp)
             )
         }
     }
@@ -984,11 +1192,11 @@ private fun ColorSwatchCircle(
     ) {
         Box(
             modifier = Modifier
-                .size(42.dp)
+                .size(28.dp)
                 .clip(CircleShape)
                 .background(color)
                 .border(
-                    width = if (selected) 3.dp else 1.5.dp,
+                    width = if (selected) 2.5.dp else 1.2.dp,
                     color = if (selected) TextPrimary else BorderSlate,
                     shape = CircleShape
                 ),
@@ -999,7 +1207,7 @@ private fun ColorSwatchCircle(
                     imageVector = Icons.Filled.Check,
                     contentDescription = "Cor selecionada",
                     tint = checkTint,
-                    modifier = Modifier.size(19.dp)
+                    modifier = Modifier.size(14.dp)
                 )
             }
         }
@@ -1009,18 +1217,26 @@ private fun ColorSwatchCircle(
 @Composable
 fun TutorialScreen(modifier: Modifier = Modifier) {
     val sections = listOf(
-        "1. Placar LED & Cronómetro" to
-            "Toca nos nomes das equipas para editar. Usa + e − nos golos — o botão − sincroniza automaticamente e anula também o último golo desse período no registo de Marcadores e na contagem do jogador. Toca nas bolinhas de faltas (as 4 primeiras acendem a verde e a 5.ª a vermelho para avisar livre de 10m). No centro, toca em 1ª/2ª PARTE para mudar de parte, INICIAR, PAUSA e ↺ para zerar o relógio da parte atual.",
-        "2. Meia Quadra & Substituições por Arrastamento" to
-            "A camisola amarela é o Guarda-Redes titular e as 4 verdes são os jogadores de campo. Toca na bolinha ⚽ na manga para somar golo ao atleta. Para substituir, arrasta qualquer camisola da quadra até um suplente na lista (ou mantém premido num suplente e arrasta até à posição na quadra). Podes também trocar dois jogadores na quadra. O GR suplente tem camisola vermelha clara e muda automaticamente ao entrar na baliza.",
-        "3. Cartões Disciplinares (🟨 / 🟥) e +⚽" to
-            "Nas linhas dos suplentes, toca em +⚽ para somar golo ao atleta ou em 🟨 / 🟥 para acender o cartão e destacar a linha do atleta.",
-        "4. Presenças & Convocados (☰ MENU)" to
-            "Usa o cadeado geral (Editar Todos / Bloquear) ou os cadeados individuais para editar números, marcar quem é GR e editar nomes. Marca ✔ (Presente), J (Justificada) ou ✖ (Falta), seleciona até 14 convocados e toca em Passar Convocados p/ Jogo (o 1.º GR vai para a camisola amarela e o 2.º GR para a vermelha clara no banco).",
-        "5. Contactos & Emergência" to
+        "1. Barra Superior (Emblema, Jornada, Quadra/Lista & Backup)" to
+            "Toca no emblema central para escolher a foto do teu clube. À esquerda, ao lado de MENU, tens o botão (i) para definir o número da Jornada e a Data do jogo (integrados automaticamente no Mapa Oficial, PDF e WhatsApp). À direita, ao lado do ícone de Backup, no ecrã de jogo tens o botão Lista/Quadra para ocultar a meia quadra e mostrar os 5 atletas em campo também em lista (toca outra vez para voltar à meia quadra).",
+        "2. Placar Digital & Cronómetro" to
+            "Toca nos nomes das equipas para editar e usa o menu Visitado/Visitante para indicar se jogas em casa ou fora. Usa + e − nos golos — o botão − sincroniza automaticamente e anula o último golo desse período no registo de Marcadores e na contagem do atleta. Toca nas bolinhas de faltas (as 4 primeiras acendem e a 5.ª fica vermelha com aviso 10M!). No centro, alterna entre 1ª e 2ª PARTE, usa INICIAR (verde) / PAUSA (vermelho) e ↺ para zerar o relógio da parte atual.",
+        "3. Meia Quadra, Sistemas Táticos & Modo Lista (EM CAMPO 5)" to
+            "Na meia quadra, a camisola amarela é o Guarda-Redes titular e as 4 verdes são os jogadores de campo. No canto superior esquerdo da quadra tens um pequeno botão discreto com o símbolo tático para mudar a disposição da equipa (1-2-1 Losango, 2-2 Quadrado, 3-1, 4-0, 1-1-2 Sistema Y e 5x4 GR-Linha) e ainda 2 espaços personalizáveis (Pers. 1 e Pers. 2) onde podes tocar em Ajustar e arrastar livremente os 5 atletas na quadra. Toca na bolinha ⚽ na manga para somar golo ou arrasta qualquer camisola para trocar com um suplente (ou com outro titular). Quando ativas o Modo Lista no topo, a meia quadra fica oculta e os 5 atletas em campo aparecem em lista num cartão verde (EM CAMPO 5) com todas as funções mantidas: camisola e número, posição adaptada ao sistema tático, contador de golos, +⚽, cartões 🟨 / 🟥, tempo em direto, toque para selecionar e arrastar para substituir.",
+        "4. Cartões Disciplinares (🟨 / 🟥) e +⚽" to
+            "Tanto nos 5 em campo (Modo Lista) como nas linhas de Suplentes, toca em +⚽ para somar golo ao atleta ou em 🟨 / 🟥 para acender o cartão e destacar a linha.",
+        "5. Design do Placar (☰ MENU)" to
+            "Escolhe entre 6 modelos visuais de placar (LED Clássico, Estádio VS, Arena Pro Split, Transmissão TV, Clean/Claro e Pavilhão Neon). Todos mantêm o cronómetro, faltas, Visitado/Visitante, jornada/data e golos sincronizados.",
+        "6. Cores & Tipos de Letra (☰ MENU)" to
+            "Personaliza as cores da app (barra, fundo, efeito zebra, meia quadra, camisolas de campo/GR/banco e dígitos LED) e escolhe separadamente o tipo de letra e de número para o placar e para os atletas — com pré-visualização em direto.",
+        "7. Esquemas Táticos (☰ MENU)" to
+            "Organiza os teus esquemas em 4 secções: Cantos, Lançamentos, Livres e S. Pressão. Podes importar imagens (otimizadas automaticamente para o menor formato entre WebP/JPEG) e documentos PDF com visualizador em ecrã inteiro.",
+        "8. Presenças & Convocados (☰ MENU)" to
+            "Usa o cadeado geral ou os individuais para editar números, marcar quem é GR e editar nomes. Marca ✔ (Presente), J (Justificada) ou ✖ (Falta), seleciona até 14 convocados e toca em Passar Convocados p/ Jogo (o 1.º GR vai para a camisola amarela e o 2.º GR para o banco).",
+        "9. Contactos & Emergência" to
             "Separador independente com chamada direta num toque (112, SNS 24, Ligar e Emergência) e Folha Oficial A4.",
-        "6. Relatório Final (1.ª & 2.ª Parte) & WhatsApp" to
-            "A Folha Oficial e a partilha por WhatsApp juntam automaticamente os parciais da 1.ª Parte, da 2.ª Parte, os Totais Finais e os Marcadores num único relatório."
+        "10. Relatório Final (1.ª & 2.ª Parte), WhatsApp & Backup Total" to
+            "A Folha Oficial e o WhatsApp juntam automaticamente os parciais da 1.ª Parte, 2.ª Parte, Totais Finais e Marcadores. Usa o ícone de disquete no topo (Backup Total) para guardar ou restaurar uma cópia JSON completa de todos os teus dados, cores, letras e preferências."
     )
 
     LazyColumn(

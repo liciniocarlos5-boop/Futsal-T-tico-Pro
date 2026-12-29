@@ -29,6 +29,74 @@ val JetBrainsMonoFontFamily = FontFamily(
     Font(R.font.jetbrains_mono, FontWeight.ExtraBold),
 )
 
+val MontserratFontFamily = FontFamily(
+    Font(R.font.montserrat, FontWeight.Normal),
+    Font(R.font.montserrat, FontWeight.Medium),
+    Font(R.font.montserrat, FontWeight.SemiBold),
+    Font(R.font.montserrat, FontWeight.Bold),
+    Font(R.font.montserrat, FontWeight.ExtraBold),
+)
+
+val OswaldFontFamily = FontFamily(
+    Font(R.font.oswald, FontWeight.Normal),
+    Font(R.font.oswald, FontWeight.Medium),
+    Font(R.font.oswald, FontWeight.SemiBold),
+    Font(R.font.oswald, FontWeight.Bold),
+    Font(R.font.oswald, FontWeight.ExtraBold),
+)
+
+val TekoFontFamily = FontFamily(
+    Font(R.font.teko, FontWeight.Normal),
+    Font(R.font.teko, FontWeight.Medium),
+    Font(R.font.teko, FontWeight.SemiBold),
+    Font(R.font.teko, FontWeight.Bold),
+    Font(R.font.teko, FontWeight.ExtraBold),
+)
+
+val BebasNeueFontFamily = FontFamily(
+    Font(R.font.bebas_neue, FontWeight.Normal),
+    Font(R.font.bebas_neue, FontWeight.Medium),
+    Font(R.font.bebas_neue, FontWeight.SemiBold),
+    Font(R.font.bebas_neue, FontWeight.Bold),
+    Font(R.font.bebas_neue, FontWeight.ExtraBold),
+)
+
+val OrbitronFontFamily = FontFamily(
+    Font(R.font.orbitron, FontWeight.Normal),
+    Font(R.font.orbitron, FontWeight.Medium),
+    Font(R.font.orbitron, FontWeight.SemiBold),
+    Font(R.font.orbitron, FontWeight.Bold),
+    Font(R.font.orbitron, FontWeight.ExtraBold),
+)
+
+val ChakraPetchFontFamily = FontFamily(
+    Font(R.font.chakra_petch, FontWeight.Normal),
+    Font(R.font.chakra_petch, FontWeight.Medium),
+    Font(R.font.chakra_petch, FontWeight.SemiBold),
+    Font(R.font.chakra_petch, FontWeight.Bold),
+    Font(R.font.chakra_petch, FontWeight.ExtraBold),
+)
+
+fun com.example.data.TextFontStyle.toFontFamily(): FontFamily = when (this) {
+    com.example.data.TextFontStyle.SPACE_GROTESK -> SpaceGroteskFontFamily
+    com.example.data.TextFontStyle.INTER -> InterFontFamily
+    com.example.data.TextFontStyle.MONTSERRAT -> MontserratFontFamily
+    com.example.data.TextFontStyle.OSWALD -> OswaldFontFamily
+    com.example.data.TextFontStyle.TEKO -> TekoFontFamily
+    com.example.data.TextFontStyle.BEBAS_NEUE -> BebasNeueFontFamily
+    com.example.data.TextFontStyle.CHAKRA_PETCH -> ChakraPetchFontFamily
+}
+
+fun com.example.data.NumberFontStyle.toFontFamily(): FontFamily = when (this) {
+    com.example.data.NumberFontStyle.JETBRAINS_MONO -> JetBrainsMonoFontFamily
+    com.example.data.NumberFontStyle.ORBITRON -> OrbitronFontFamily
+    com.example.data.NumberFontStyle.CHAKRA_PETCH -> ChakraPetchFontFamily
+    com.example.data.NumberFontStyle.TEKO -> TekoFontFamily
+    com.example.data.NumberFontStyle.OSWALD -> OswaldFontFamily
+    com.example.data.NumberFontStyle.BEBAS_NEUE -> BebasNeueFontFamily
+    com.example.data.NumberFontStyle.SPACE_GROTESK -> SpaceGroteskFontFamily
+}
+
 val FutsalTypography = Typography(
     displayLarge = TextStyle(
         fontFamily = JetBrainsMonoFontFamily,

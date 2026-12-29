@@ -45,6 +45,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -92,6 +93,8 @@ fun ScoreboardPanel(
     onSetPlayingAway: (Boolean) -> Unit = {},
     ledColor: Color = LedGreen,
     primaryColor: Color = Color(0xFF1352D5),
+    textFontFamily: FontFamily = SpaceGroteskFontFamily,
+    numberFontFamily: FontFamily = JetBrainsMonoFontFamily,
     modifier: Modifier = Modifier
 ) {
     when (design) {
@@ -116,6 +119,8 @@ fun ScoreboardPanel(
             isPlayingAway = isPlayingAway,
             onSetPlayingAway = onSetPlayingAway,
             ledColor = ledColor,
+            textFontFamily = textFontFamily,
+            numberFontFamily = numberFontFamily,
             modifier = modifier
         )
 
@@ -145,6 +150,8 @@ fun ScoreboardPanel(
             isPlayingAway = isPlayingAway,
             onSetPlayingAway = onSetPlayingAway,
             ledColor = ledColor,
+            textFontFamily = textFontFamily,
+            numberFontFamily = numberFontFamily,
             modifier = modifier
         )
 
@@ -175,6 +182,8 @@ fun ScoreboardPanel(
             onSetPlayingAway = onSetPlayingAway,
             ledColor = ledColor,
             primaryColor = primaryColor,
+            textFontFamily = textFontFamily,
+            numberFontFamily = numberFontFamily,
             modifier = modifier
         )
 
@@ -199,6 +208,8 @@ fun ScoreboardPanel(
             onResetClock = onResetClock,
             isPlayingAway = isPlayingAway,
             onSetPlayingAway = onSetPlayingAway,
+            textFontFamily = textFontFamily,
+            numberFontFamily = numberFontFamily,
             modifier = modifier
         )
 
@@ -223,6 +234,8 @@ fun ScoreboardPanel(
             onResetClock = onResetClock,
             isPlayingAway = isPlayingAway,
             onSetPlayingAway = onSetPlayingAway,
+            textFontFamily = textFontFamily,
+            numberFontFamily = numberFontFamily,
             modifier = modifier
         )
 
@@ -247,6 +260,8 @@ fun ScoreboardPanel(
             onResetClock = onResetClock,
             isPlayingAway = isPlayingAway,
             onSetPlayingAway = onSetPlayingAway,
+            textFontFamily = textFontFamily,
+            numberFontFamily = numberFontFamily,
             modifier = modifier
         )
     }
@@ -401,6 +416,8 @@ private fun StyledScoreboard(
     onResetClock: () -> Unit,
     isPlayingAway: Boolean,
     onSetPlayingAway: (Boolean) -> Unit,
+    textFontFamily: FontFamily = SpaceGroteskFontFamily,
+    numberFontFamily: FontFamily = JetBrainsMonoFontFamily,
     modifier: Modifier = Modifier
 ) {
     val shape = RoundedCornerShape(palette.cornerRadiusDp.dp)
@@ -449,6 +466,8 @@ private fun StyledScoreboard(
                     onSetPlayingAway = onSetPlayingAway,
                     onGoalChange = onHomeGoalChange,
                     onCycleFoul = onCycleHomeFoul,
+                    textFontFamily = textFontFamily,
+                    numberFontFamily = numberFontFamily,
                     modifier = Modifier.weight(1f)
                 )
             } else {
@@ -470,6 +489,8 @@ private fun StyledScoreboard(
                     onSetPlayingAway = onSetPlayingAway,
                     onGoalChange = onAwayGoalChange,
                     onCycleFoul = onCycleAwayFoul,
+                    textFontFamily = textFontFamily,
+                    numberFontFamily = numberFontFamily,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -500,7 +521,7 @@ private fun StyledScoreboard(
                     Text(
                         text = "${period}ª PARTE",
                         color = palette.periodText,
-                        fontFamily = SpaceGroteskFontFamily,
+                        fontFamily = textFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 10.5.sp,
                         letterSpacing = 0.6.sp
@@ -521,7 +542,7 @@ private fun StyledScoreboard(
                     Text(
                         text = formatClock(currentHalf.clock),
                         color = palette.clockText,
-                        fontFamily = JetBrainsMonoFontFamily,
+                        fontFamily = numberFontFamily,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 36.sp,
                         lineHeight = 38.sp,
@@ -577,6 +598,8 @@ private fun StyledScoreboard(
                     onSetPlayingAway = onSetPlayingAway,
                     onGoalChange = onAwayGoalChange,
                     onCycleFoul = onCycleAwayFoul,
+                    textFontFamily = textFontFamily,
+                    numberFontFamily = numberFontFamily,
                     modifier = Modifier.weight(1f)
                 )
             } else {
@@ -598,6 +621,8 @@ private fun StyledScoreboard(
                     onSetPlayingAway = onSetPlayingAway,
                     onGoalChange = onHomeGoalChange,
                     onCycleFoul = onCycleHomeFoul,
+                    textFontFamily = textFontFamily,
+                    numberFontFamily = numberFontFamily,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -624,6 +649,8 @@ private fun StyledTeamColumn(
     onSetPlayingAway: (Boolean) -> Unit,
     onGoalChange: (Int) -> Unit,
     onCycleFoul: () -> Unit,
+    textFontFamily: FontFamily = SpaceGroteskFontFamily,
+    numberFontFamily: FontFamily = JetBrainsMonoFontFamily,
     modifier: Modifier = Modifier
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
@@ -749,7 +776,7 @@ private fun StyledTeamColumn(
                     singleLine = true,
                     textStyle = TextStyle(
                         color = palette.teamNameText,
-                        fontFamily = SpaceGroteskFontFamily,
+                        fontFamily = textFontFamily,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 13.sp,
                         letterSpacing = 0.2.sp,
@@ -776,7 +803,7 @@ private fun StyledTeamColumn(
                 Text(
                     text = goals.toString(),
                     color = palette.scoreText,
-                    fontFamily = JetBrainsMonoFontFamily,
+                    fontFamily = numberFontFamily,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 32.sp,
                     lineHeight = 36.sp,
@@ -787,7 +814,7 @@ private fun StyledTeamColumn(
             Text(
                 text = goals.toString(),
                 color = if (isOurTeam) palette.scoreText else palette.teamNameText,
-                fontFamily = JetBrainsMonoFontFamily,
+                fontFamily = numberFontFamily,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 36.sp,
                 lineHeight = 38.sp,
@@ -858,7 +885,7 @@ private fun StyledTeamColumn(
             Text(
                 text = if (fouls >= 5) "10M! $fouls/5" else "FALTAS $fouls/5",
                 color = if (fouls >= 5) LedDotRed else palette.foulLabelText,
-                fontFamily = JetBrainsMonoFontFamily,
+                fontFamily = numberFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 9.sp
             )

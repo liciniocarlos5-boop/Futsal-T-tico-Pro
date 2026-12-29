@@ -45,6 +45,7 @@ import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.ContactPhone
 import androidx.compose.material.icons.outlined.EmojiEvents
+import androidx.compose.material.icons.outlined.FormatListBulleted
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.Info
@@ -52,6 +53,7 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material.icons.outlined.Scoreboard
+import androidx.compose.material.icons.outlined.SportsSoccer
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -337,7 +339,7 @@ class MainActivity : ComponentActivity() {
                                         }
                                     }
                                 }
-                                DrawerMenuButton("Personalizar Cores", Icons.Outlined.Palette, state.currentRoute == FutsalRoute.CORES, "nav_cores") {
+                                DrawerMenuButton("Cores & Tipos de Letra", Icons.Outlined.Palette, state.currentRoute == FutsalRoute.CORES, "nav_cores") {
                                     viewModel.navigateTo(FutsalRoute.CORES)
                                     scope.launch { drawerState.close() }
                                 }
@@ -370,6 +372,9 @@ class MainActivity : ComponentActivity() {
                         topBar = {
                             FutsalTopBar(
                                 crestPath = state.crestPath,
+                                isOnGameScreen = state.currentRoute == FutsalRoute.JOGO,
+                                showCourtAsList = state.showCourtAsList,
+                                onToggleCourtView = viewModel::toggleCourtViewMode,
                                 onOpenMenu = { scope.launch { drawerState.open() } },
                                 onOpenInfo = { showInfoDialog = true },
                                 onPickCrest = {
@@ -409,7 +414,9 @@ class MainActivity : ComponentActivity() {
                                         onToggleCard = viewModel::toggleCard,
                                         onNewGame = viewModel::newGame,
                                         onOpenOfficialSheet = viewModel::openGameReport,
-                                        onUndoLastGoal = viewModel::undoLastGoal
+                                        onUndoLastGoal = viewModel::undoLastGoal,
+                                        onSelectFormation = viewModel::setTacticalFormation,
+                                        onSaveCustomFormation = viewModel::saveCustomFormation
                                     )
 
                                     FutsalRoute.PRESENCAS -> AttendanceScreen(
@@ -476,6 +483,10 @@ class MainActivity : ComponentActivity() {
                                         onSetLed = viewModel::setLedColor,
                                         onSetBenchZebra = viewModel::setBenchZebraColor,
                                         onSetSyncZebraWithBackground = viewModel::setSyncZebraWithBackground,
+                                        onSetScoreboardTextFont = viewModel::setScoreboardTextFont,
+                                        onSetScoreboardNumberFont = viewModel::setScoreboardNumberFont,
+                                        onSetPlayerTextFont = viewModel::setPlayerTextFont,
+                                        onSetPlayerNumberFont = viewModel::setPlayerNumberFont,
                                         onResetColors = viewModel::resetColors
                                     )
 
@@ -663,6 +674,9 @@ private fun MatchInfoDialog(
 @Composable
 private fun FutsalTopBar(
     crestPath: String?,
+    isOnGameScreen: Boolean,
+    showCourtAsList: Boolean,
+    onToggleCourtView: () -> Unit,
     onOpenMenu: () -> Unit,
     onOpenInfo: () -> Unit,
     onPickCrest: () -> Unit,
@@ -763,8 +777,41 @@ private fun FutsalTopBar(
             Row(
                 modifier = Modifier.align(Alignment.CenterEnd),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
+                if (isOnGameScreen) {
+                    val toggleBg = if (showCourtAsList) Color.White else topBarPillBg
+                    val toggleTint = if (showCourtAsList) MaterialTheme.colorScheme.primary else topBarContentColor
+                    Box(
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(toggleBg)
+                            .clickable { onToggleCourtView() }
+                            .padding(horizontal = 8.dp, vertical = 8.dp)
+                            .testTag("topbar_court_view_toggle_btn")
+                            .semantics {
+                                contentDescription = if (showCourtAsList) {
+                                    "Mostrar meia quadra"
+                                } else {
+                                    "Ocultar meia quadra e mostrar 5 em campo em lista"
+                                }
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = if (showCourtAsList) {
+                                Icons.Outlined.SportsSoccer
+                            } else {
+                                Icons.Outlined.FormatListBulleted
+                            },
+                            contentDescription = null,
+                            tint = toggleTint,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
+                }
+
                 Box(
                     modifier = Modifier
                         .minimumInteractiveComponentSize()
@@ -784,14 +831,16 @@ private fun FutsalTopBar(
                     )
                 }
 
-                TopBarPillButton(
-                    label = "JOGO",
-                    icon = Icons.Outlined.Timer,
-                    contentColor = topBarContentColor,
-                    pillBg = topBarPillBg,
-                    onClick = onGoToGame,
-                    testTag = "topbar_game_btn"
-                )
+                if (!isOnGameScreen) {
+                    TopBarPillButton(
+                        label = "JOGO",
+                        icon = Icons.Outlined.Timer,
+                        contentColor = topBarContentColor,
+                        pillBg = topBarPillBg,
+                        onClick = onGoToGame,
+                        testTag = "topbar_game_btn"
+                    )
+                }
             }
         }
     }

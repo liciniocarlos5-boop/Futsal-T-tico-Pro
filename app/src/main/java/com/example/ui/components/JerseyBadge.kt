@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -61,7 +62,8 @@ fun JerseyBadge(
     modifier: Modifier = Modifier,
     width: Dp = 48.dp,
     height: Dp = 46.dp,
-    fontSize: TextUnit = 16.sp
+    fontSize: TextUnit = 16.sp,
+    numberFontFamily: FontFamily = SpaceGroteskFontFamily
 ) {
     Box(
         modifier = modifier.size(width = width, height = height),
@@ -141,7 +143,7 @@ fun JerseyBadge(
         Text(
             text = displayNum,
             color = textColor,
-            fontFamily = SpaceGroteskFontFamily,
+            fontFamily = numberFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = if (displayNum.length >= 3) fontSize * 0.78f else fontSize,
             maxLines = 1

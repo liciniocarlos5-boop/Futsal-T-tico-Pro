@@ -30,6 +30,14 @@ class BackupManagerTest {
             jornada = "7",
             matchDate = "28/12/2026",
             scoreboardDesign = com.example.data.ScoreboardDesign.TV_BROADCAST,
+            showCourtAsList = true,
+            tacticalFormation = com.example.data.TacticalFormation.POWER_PLAY_5X4,
+            customFormation1Coords = listOf(0.50f to 0.78f, 0.20f to 0.25f, 0.80f to 0.25f, 0.35f to 0.50f, 0.65f to 0.50f),
+            customFormation2Coords = listOf(0.50f to 0.84f, 0.50f to 0.18f, 0.18f to 0.38f, 0.82f to 0.38f, 0.50f to 0.62f),
+            scoreboardTextFont = com.example.data.TextFontStyle.OSWALD,
+            scoreboardNumberFont = com.example.data.NumberFontStyle.ORBITRON,
+            playerTextFont = com.example.data.TextFontStyle.MONTSERRAT,
+            playerNumberFont = com.example.data.NumberFontStyle.TEKO,
             crestPath = crestFile.absolutePath,
             primaryColorHex = 0xFF15803D.toInt(),
             backgroundColorHex = 0xFFECFDF5.toInt(),
@@ -55,6 +63,16 @@ class BackupManagerTest {
         assertEquals("7", restored.jornada)
         assertEquals("28/12/2026", restored.matchDate)
         assertEquals(com.example.data.ScoreboardDesign.TV_BROADCAST, restored.scoreboardDesign)
+        assertTrue(restored.showCourtAsList)
+        assertEquals(com.example.data.TacticalFormation.POWER_PLAY_5X4, restored.tacticalFormation)
+        assertEquals(0.20f, restored.customFormation1Coords[1].first, 0.002f)
+        assertEquals(0.25f, restored.customFormation1Coords[1].second, 0.002f)
+        assertEquals(0.82f, restored.customFormation2Coords[3].first, 0.002f)
+        assertEquals(0.62f, restored.customFormation2Coords[4].second, 0.002f)
+        assertEquals(com.example.data.TextFontStyle.OSWALD, restored.scoreboardTextFont)
+        assertEquals(com.example.data.NumberFontStyle.ORBITRON, restored.scoreboardNumberFont)
+        assertEquals(com.example.data.TextFontStyle.MONTSERRAT, restored.playerTextFont)
+        assertEquals(com.example.data.NumberFontStyle.TEKO, restored.playerNumberFont)
         assertEquals(0xFF15803D.toInt(), restored.primaryColorHex)
         assertEquals(0xFFECFDF5.toInt(), restored.backgroundColorHex)
         assertEquals(0xFFECFDF5.toInt(), restored.benchZebraColorHex)

@@ -44,6 +44,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -101,6 +102,8 @@ fun ScoreboardEstadioVs(
     isPlayingAway: Boolean,
     onSetPlayingAway: (Boolean) -> Unit,
     ledColor: Color,
+    textFontFamily: FontFamily = SpaceGroteskFontFamily,
+    numberFontFamily: FontFamily = JetBrainsMonoFontFamily,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -229,6 +232,8 @@ fun ScoreboardEstadioVs(
                         onSetPlayingAway = onSetPlayingAway,
                         onGoalChange = onHomeGoalChange,
                         onCycleFoul = onCycleHomeFoul,
+                        textFontFamily = textFontFamily,
+                        numberFontFamily = numberFontFamily,
                         modifier = Modifier.weight(1f)
                     )
                 } else {
@@ -251,6 +256,8 @@ fun ScoreboardEstadioVs(
                         onSetPlayingAway = onSetPlayingAway,
                         onGoalChange = onAwayGoalChange,
                         onCycleFoul = onCycleAwayFoul,
+                        textFontFamily = textFontFamily,
+                        numberFontFamily = numberFontFamily,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -294,6 +301,8 @@ fun ScoreboardEstadioVs(
                         onSetPlayingAway = onSetPlayingAway,
                         onGoalChange = onAwayGoalChange,
                         onCycleFoul = onCycleAwayFoul,
+                        textFontFamily = textFontFamily,
+                        numberFontFamily = numberFontFamily,
                         modifier = Modifier.weight(1f)
                     )
                 } else {
@@ -316,6 +325,8 @@ fun ScoreboardEstadioVs(
                         onSetPlayingAway = onSetPlayingAway,
                         onGoalChange = onHomeGoalChange,
                         onCycleFoul = onCycleHomeFoul,
+                        textFontFamily = textFontFamily,
+                        numberFontFamily = numberFontFamily,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -369,7 +380,7 @@ fun ScoreboardEstadioVs(
                 Text(
                     text = formatClock(currentHalf.clock),
                     color = if (ledColor == com.example.ui.theme.LedGreen) Color.White else ledColor,
-                    fontFamily = JetBrainsMonoFontFamily,
+                    fontFamily = numberFontFamily,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 38.sp,
                     lineHeight = 40.sp,
@@ -489,6 +500,8 @@ fun ScoreboardArenaProSplit(
     onSetPlayingAway: (Boolean) -> Unit,
     ledColor: Color,
     primaryColor: Color,
+    textFontFamily: FontFamily = SpaceGroteskFontFamily,
+    numberFontFamily: FontFamily = JetBrainsMonoFontFamily,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -530,6 +543,8 @@ fun ScoreboardArenaProSplit(
                         onSetPlayingAway = onSetPlayingAway,
                         onGoalChange = onHomeGoalChange,
                         onCycleFoul = onCycleHomeFoul,
+                        textFontFamily = textFontFamily,
+                        numberFontFamily = numberFontFamily,
                         modifier = Modifier.weight(1f)
                     )
                 } else {
@@ -551,6 +566,8 @@ fun ScoreboardArenaProSplit(
                         onSetPlayingAway = onSetPlayingAway,
                         onGoalChange = onAwayGoalChange,
                         onCycleFoul = onCycleAwayFoul,
+                        textFontFamily = textFontFamily,
+                        numberFontFamily = numberFontFamily,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -603,6 +620,8 @@ fun ScoreboardArenaProSplit(
                         onSetPlayingAway = onSetPlayingAway,
                         onGoalChange = onAwayGoalChange,
                         onCycleFoul = onCycleAwayFoul,
+                        textFontFamily = textFontFamily,
+                        numberFontFamily = numberFontFamily,
                         modifier = Modifier.weight(1f)
                     )
                 } else {
@@ -624,6 +643,8 @@ fun ScoreboardArenaProSplit(
                         onSetPlayingAway = onSetPlayingAway,
                         onGoalChange = onHomeGoalChange,
                         onCycleFoul = onCycleHomeFoul,
+                        textFontFamily = textFontFamily,
+                        numberFontFamily = numberFontFamily,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -664,7 +685,7 @@ fun ScoreboardArenaProSplit(
                     Text(
                         text = formatClock(currentHalf.clock),
                         color = ledColor,
-                        fontFamily = JetBrainsMonoFontFamily,
+                        fontFamily = numberFontFamily,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 34.sp,
                         lineHeight = 36.sp,
@@ -674,7 +695,7 @@ fun ScoreboardArenaProSplit(
                     Text(
                         text = "1ª:${formatClock(p1.clock)}  2ª:${formatClock(p2.clock)}  T:${formatClock(p1.clock + p2.clock)}",
                         color = Color(0xFF94A3B8),
-                        fontFamily = JetBrainsMonoFontFamily,
+                        fontFamily = numberFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 8.5.sp
                     )
@@ -777,6 +798,8 @@ private fun EstadioTeamCard(
     onSetPlayingAway: (Boolean) -> Unit,
     onGoalChange: (Int) -> Unit,
     onCycleFoul: () -> Unit,
+    textFontFamily: FontFamily = SpaceGroteskFontFamily,
+    numberFontFamily: FontFamily = JetBrainsMonoFontFamily,
     modifier: Modifier = Modifier
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
@@ -838,7 +861,7 @@ private fun EstadioTeamCard(
                 singleLine = true,
                 textStyle = TextStyle(
                     color = Color.White,
-                    fontFamily = SpaceGroteskFontFamily,
+                    fontFamily = textFontFamily,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 13.sp,
                     letterSpacing = 0.2.sp,
@@ -862,7 +885,7 @@ private fun EstadioTeamCard(
             Text(
                 text = goals.toString(),
                 color = Color.White,
-                fontFamily = JetBrainsMonoFontFamily,
+                fontFamily = numberFontFamily,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 26.sp,
                 lineHeight = 28.sp,
@@ -929,6 +952,8 @@ private fun ArenaLightTeamBox(
     onSetPlayingAway: (Boolean) -> Unit,
     onGoalChange: (Int) -> Unit,
     onCycleFoul: () -> Unit,
+    textFontFamily: FontFamily = SpaceGroteskFontFamily,
+    numberFontFamily: FontFamily = JetBrainsMonoFontFamily,
     modifier: Modifier = Modifier
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
@@ -981,7 +1006,7 @@ private fun ArenaLightTeamBox(
             singleLine = true,
             textStyle = TextStyle(
                 color = TextPrimary,
-                fontFamily = SpaceGroteskFontFamily,
+                fontFamily = textFontFamily,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 13.sp,
                 letterSpacing = 0.2.sp,
@@ -1003,7 +1028,7 @@ private fun ArenaLightTeamBox(
             Text(
                 text = goals.toString(),
                 color = TextPrimary,
-                fontFamily = JetBrainsMonoFontFamily,
+                fontFamily = numberFontFamily,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 26.sp,
                 lineHeight = 28.sp,
