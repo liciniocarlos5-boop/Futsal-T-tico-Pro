@@ -1,0 +1,6 @@
+{
+  "name": "Futsal Tático Pro",
+  "description": "Gestão tática de futsal offline: placar LED, cronómetro por parte, meia quadra interativa com substituições por arrastamento, golos sincronizados, presenças, contactos de emergência, estatísticas da época e folhas oficiais A4.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

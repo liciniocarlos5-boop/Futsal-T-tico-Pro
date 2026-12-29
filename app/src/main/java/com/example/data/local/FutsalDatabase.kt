@@ -1,0 +1,100 @@
+package com.example.data.local
+
+import android.content.Context
+import androidx.room.Database
+import androidx.room.Room
+import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
+import com.example.data.toArgbCompat
+import com.example.ui.theme.BenchZebraStripe
+import com.example.ui.theme.CourtWoodLight
+import com.example.ui.theme.JerseyBenchRed
+import com.example.ui.theme.JerseyFieldGreen
+import com.example.ui.theme.JerseyGkGold
+import com.example.ui.theme.LedGreen
+
+@Database(
+    entities = [
+        MatchPlayerEntity::class,
+        MatchStateEntity::class,
+        GoalLogEntity::class,
+        HomeGoalEventEntity::class,
+        AttendancePlayerEntity::class,
+        ContactEntity::class,
+        TacticalSchemeEntity::class
+    ],
+    version = 6,
+    exportSchema = false
+)
+abstract class FutsalDatabase : RoomDatabase() {
+    abstract fun futsalDao(): FutsalDao
+
+    companion object {
+        @Volatile
+        private var INSTANCE: FutsalDatabase? = null
+
+        private val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE match_state ADD COLUMN courtColorHex INTEGER NOT NULL DEFAULT ${CourtWoodLight.toArgbCompat()}")
+                db.execSQL("ALTER TABLE match_state ADD COLUMN fieldJerseyColorHex INTEGER NOT NULL DEFAULT ${JerseyFieldGreen.toArgbCompat()}")
+                db.execSQL("ALTER TABLE match_state ADD COLUMN gkJerseyColorHex INTEGER NOT NULL DEFAULT ${JerseyGkGold.toArgbCompat()}")
+                db.execSQL("ALTER TABLE match_state ADD COLUMN benchJerseyColorHex INTEGER NOT NULL DEFAULT ${JerseyBenchRed.toArgbCompat()}")
+                db.execSQL("ALTER TABLE match_state ADD COLUMN ledColorHex INTEGER NOT NULL DEFAULT ${LedGreen.toArgbCompat()}")
+            }
+        }
+
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE match_state ADD COLUMN isPlayingAway INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE match_state ADD COLUMN benchZebraColorHex INTEGER NOT NULL DEFAULT ${BenchZebraStripe.toArgbCompat()}")
+                db.execSQL("ALTER TABLE match_state ADD COLUMN syncZebraWithBackground INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE match_state ADD COLUMN jornada TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
+        private val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE match_state ADD COLUMN matchDate TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE match_state ADD COLUMN scoreboardDesign TEXT NOT NULL DEFAULT 'LED_CLASSIC'")
+            }
+        }
+
+        private val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS tactical_schemes (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        title TEXT NOT NULL,
+                        category TEXT NOT NULL,
+                        notes TEXT NOT NULL,
+                        filePath TEXT NOT NULL,
+                        format TEXT NOT NULL,
+                        originalBytes INTEGER NOT NULL,
+                        compressedBytes INTEGER NOT NULL,
+                        createdAt INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
+        fun getInstance(context: Context): FutsalDatabase {
+            return INSTANCE ?: synchronized(this) {
+                INSTANCE ?: Room.databaseBuilder(
+                    context.applicationContext,
+                    FutsalDatabase::class.java,
+                    "futsal_tatico_pro.db"
+                )
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                    .build().also { INSTANCE = it }
+            }
+        }
+    }
+}
