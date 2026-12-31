@@ -257,8 +257,13 @@ data class PlayerState(
     val ycPeriod: Int = 0,
     val rcPeriod: Int = 0,
     val seasonSec: Int = 0,
-    val seasonGoals: Int = 0
-)
+    val seasonGoals: Int = 0,
+    val shiftLimitSec: Int = 0,
+    val stintSec: Int = 0
+) {
+    val isShiftAlertActive: Boolean
+        get() = shiftLimitSec > 0 && stintSec >= shiftLimitSec
+}
 
 data class HalfState(
     val clock: Int = 0,
@@ -291,7 +296,8 @@ data class AttendancePlayer(
     val isGr: Boolean,
     val mark: AttendanceMark = AttendanceMark.PRESENT,
     val convocado: Boolean = false,
-    val locked: Boolean = true
+    val locked: Boolean = true,
+    val shiftLimitSec: Int = 0
 )
 
 data class ContactEntry(

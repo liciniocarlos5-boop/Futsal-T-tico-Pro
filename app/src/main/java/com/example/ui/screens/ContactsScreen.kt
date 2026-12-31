@@ -21,10 +21,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bluetooth
+import androidx.compose.material.icons.filled.BluetoothConnected
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.LocalHospital
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Description
@@ -57,6 +60,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.ContactEntry
 import com.example.data.FutsalUiState
+import com.example.ui.components.BluetoothBridgeDialog
+import com.example.ui.components.ContactQrDialog
+import com.example.ui.components.QrContactTarget
 import com.example.ui.theme.ActionBlue
 import com.example.ui.theme.ActionCyan
 import com.example.ui.theme.ActionGreen
@@ -69,6 +75,8 @@ import com.example.ui.theme.SurfaceWhite
 import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
+import com.example.util.BluetoothBridgeMode
+import com.example.util.BluetoothBridgeState
 import com.example.util.ReportGenerator
 
 @Composable
@@ -78,10 +86,28 @@ fun ContactsScreen(
     onUpdateContact: (slot: Int, name: String?, relation: String?, phone1: String?, phone2: String?, notes: String?) -> Unit,
     onClearAll: () -> Unit,
     onOpenOfficialSheet: () -> Unit,
+    bridgeState: BluetoothBridgeState = BluetoothBridgeState(),
+    onRequestBtPermission: () -> Unit = {},
+    onRequestEnableBt: () -> Unit = {},
+    onRefreshBtDevices: () -> Unit = {},
+    onStartPhoneListening: () -> Unit = {},
+    onConnectTabletToDevice: (address: String, name: String) -> Unit = { _, _ -> },
+    onDisconnectBt: () -> Unit = {},
+    onSendBtDial: (number: String, label: String) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     var showClearDialog by remember { mutableStateOf(false) }
+    var showBtDialog by remember { mutableStateOf(false) }
+    var qrTarget by remember { mutableStateOf<QrContactTarget?>(null) }
+
+    val smartDial: (String, String) -> Unit = { number, label ->
+        if (bridgeState.isConnectedAsTablet) {
+            onSendBtDial(number, label)
+        } else {
+            ReportGenerator.dialPhone(context, number)
+        }
+    }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -96,36 +122,132 @@ fun ContactsScreen(
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
                 Column(modifier = Modifier.padding(10.dp)) {
-                    Text(
-                        text = "Contactos & Emergência (Independente)",
-                        color = TextPrimary,
-                        fontFamily = SpaceGroteskFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    // Emergency quick dial buttons
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        DualShareButton(
-                            label = "LIGAR 112",
-                            icon = Icons.Filled.Warning,
-                            color = ActionRed,
-                            onClick = { ReportGenerator.dialPhone(context, "112") },
-                            testTag = "dial_112_btn",
+                        Text(
+                            text = "Contactos & Emergência",
+                            color = TextPrimary,
+                            fontFamily = SpaceGroteskFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp,
                             modifier = Modifier.weight(1f)
                         )
-                        DualShareButton(
-                            label = "SNS 24",
-                            icon = Icons.Filled.LocalHospital,
-                            color = ActionCyan,
-                            onClick = { ReportGenerator.dialPhone(context, "808242424") },
-                            testTag = "dial_sns24_btn",
-                            modifier = Modifier.weight(1f)
-                        )
+                        val btActive = bridgeState.isConnectedAsTablet || bridgeState.mode == BluetoothBridgeMode.CONNECTED_PHONE
+                        val btListening = bridgeState.mode == BluetoothBridgeMode.LISTENING_PHONE ||
+                            bridgeState.mode == BluetoothBridgeMode.CONNECTING_TABLET
+                        val btColor = when {
+                            btActive -> ActionGreen
+                            btListening -> ActionBlue
+                            else -> TextSecondary
+                        }
+                        Box(
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .clickable {
+                                    onRefreshBtDevices()
+                                    showBtDialog = true
+                                }
+                                .testTag("contacts_bt_btn")
+                                .semantics {
+                                    contentDescription = "Ligação Bluetooth Tablet e Telemóvel"
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(btColor.copy(alpha = 0.12f))
+                                    .border(1.dp, btColor.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
+                                    .padding(horizontal = 8.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = if (btActive) Icons.Filled.BluetoothConnected else Icons.Filled.Bluetooth,
+                                    contentDescription = null,
+                                    tint = btColor,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                                Text(
+                                    text = when {
+                                        bridgeState.isConnectedAsTablet -> "BT Tablet"
+                                        bridgeState.mode == BluetoothBridgeMode.CONNECTED_PHONE -> "BT Telef."
+                                        bridgeState.mode == BluetoothBridgeMode.LISTENING_PHONE -> "À espera"
+                                        bridgeState.mode == BluetoothBridgeMode.CONNECTING_TABLET -> "A ligar…"
+                                        else -> "BT"
+                                    },
+                                    color = btColor,
+                                    fontFamily = SpaceGroteskFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 11.sp,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    // Emergency quick dial buttons + QR icon
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            DualShareButton(
+                                label = "LIGAR 112",
+                                icon = Icons.Filled.Warning,
+                                color = ActionRed,
+                                onClick = { smartDial("112", "Emergência 112") },
+                                testTag = "dial_112_btn",
+                                modifier = Modifier.weight(1f)
+                            )
+                            SmallQrIconButton(
+                                tint = ActionRed,
+                                contentDescription = "QR Code 112",
+                                testTag = "qr_112_btn",
+                                onClick = {
+                                    qrTarget = QrContactTarget(
+                                        title = "Emergência 112",
+                                        subtitle = "Número europeu de emergência",
+                                        phoneNumber = "112"
+                                    )
+                                }
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            DualShareButton(
+                                label = "SNS 24",
+                                icon = Icons.Filled.LocalHospital,
+                                color = ActionCyan,
+                                onClick = { smartDial("808242424", "SNS 24") },
+                                testTag = "dial_sns24_btn",
+                                modifier = Modifier.weight(1f)
+                            )
+                            SmallQrIconButton(
+                                tint = ActionCyan,
+                                contentDescription = "QR Code SNS 24",
+                                testTag = "qr_sns24_btn",
+                                onClick = {
+                                    qrTarget = QrContactTarget(
+                                        title = "SNS 24",
+                                        subtitle = "Linha de saúde",
+                                        phoneNumber = "808242424"
+                                    )
+                                }
+                            )
+                        }
                     }
 
                     Spacer(modifier = Modifier.height(8.dp))
@@ -169,9 +291,13 @@ fun ContactsScreen(
         items(state.contacts, key = { it.slot }) { contact ->
             ContactCard(
                 contact = contact,
+                isBtConnectedTablet = bridgeState.isConnectedAsTablet,
                 onToggleLock = { onToggleLock(contact.slot) },
                 onUpdate = { n, r, p1, p2, obs -> onUpdateContact(contact.slot, n, r, p1, p2, obs) },
-                onDial = { num -> ReportGenerator.dialPhone(context, num) }
+                onDial = { num, label -> smartDial(num, label) },
+                onShowQr = { title, subtitle, num ->
+                    qrTarget = QrContactTarget(title = title, subtitle = subtitle, phoneNumber = num)
+                }
             )
         }
     }
@@ -196,14 +322,38 @@ fun ContactsScreen(
             }
         )
     }
+
+    qrTarget?.let { target ->
+        ContactQrDialog(
+            target = target,
+            isBtConnectedTablet = bridgeState.isConnectedAsTablet,
+            onDial = { smartDial(target.phoneNumber, target.title) },
+            onDismiss = { qrTarget = null }
+        )
+    }
+
+    if (showBtDialog) {
+        BluetoothBridgeDialog(
+            bridgeState = bridgeState,
+            onRequestPermission = onRequestBtPermission,
+            onRequestEnableBluetooth = onRequestEnableBt,
+            onRefreshDevices = onRefreshBtDevices,
+            onStartPhoneListening = onStartPhoneListening,
+            onConnectTabletToDevice = onConnectTabletToDevice,
+            onDisconnect = onDisconnectBt,
+            onDismiss = { showBtDialog = false }
+        )
+    }
 }
 
 @Composable
 private fun ContactCard(
     contact: ContactEntry,
+    isBtConnectedTablet: Boolean,
     onToggleLock: () -> Unit,
     onUpdate: (String?, String?, String?, String?, String?) -> Unit,
-    onDial: (String) -> Unit
+    onDial: (String, String) -> Unit,
+    onShowQr: (title: String, subtitle: String, phone: String) -> Unit
 ) {
     val editable = !contact.locked
     val fieldBg = if (editable) SurfaceWhite else SurfaceSubtle
@@ -273,10 +423,23 @@ private fun ContactCard(
                     modifier = Modifier.weight(1f)
                 )
                 if (contact.phone1.isNotBlank()) {
+                    val label1 = contact.name.ifBlank { "Contacto" }
+                    SmallQrIconButton(
+                        tint = TextSecondary,
+                        contentDescription = "QR Code de $label1",
+                        testTag = "contact_qr1_${contact.slot}",
+                        onClick = {
+                            onShowQr(
+                                label1,
+                                contact.relation.ifBlank { "Tel. Principal" },
+                                contact.phone1
+                            )
+                        }
+                    )
                     SmallCallButton(
-                        label = "Ligar",
-                        color = ActionGreen,
-                        onClick = { onDial(contact.phone1) }
+                        label = if (isBtConnectedTablet) "BT" else "Ligar",
+                        color = if (isBtConnectedTablet) ActionBlue else ActionGreen,
+                        onClick = { onDial(contact.phone1, label1) }
                     )
                 }
             }
@@ -284,7 +447,7 @@ private fun ContactCard(
             // Phone 2 (emergency) row
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 InlineField(
                     value = contact.phone2,
@@ -296,10 +459,23 @@ private fun ContactCard(
                     modifier = Modifier.weight(1f)
                 )
                 if (contact.phone2.isNotBlank()) {
+                    val label2 = "${contact.name.ifBlank { "Contacto" }} (Emerg.)"
+                    SmallQrIconButton(
+                        tint = ActionRed,
+                        contentDescription = "QR Code emergência de ${contact.name}",
+                        testTag = "contact_qr2_${contact.slot}",
+                        onClick = {
+                            onShowQr(
+                                label2,
+                                contact.relation.ifBlank { "Tel. Emergência" },
+                                contact.phone2
+                            )
+                        }
+                    )
                     SmallCallButton(
-                        label = "Emerg.",
+                        label = if (isBtConnectedTablet) "BT!" else "Emerg.",
                         color = ActionRed,
-                        onClick = { onDial(contact.phone2) }
+                        onClick = { onDial(contact.phone2, label2) }
                     )
                 }
             }
@@ -377,3 +553,37 @@ private fun SmallCallButton(
         }
     }
 }
+
+@Composable
+private fun SmallQrIconButton(
+    tint: Color,
+    contentDescription: String,
+    testTag: String,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .minimumInteractiveComponentSize()
+            .clickable { onClick() }
+            .testTag(testTag)
+            .semantics { this.contentDescription = contentDescription },
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .background(tint.copy(alpha = 0.1f))
+                .border(1.dp, tint.copy(alpha = 0.45f), RoundedCornerShape(6.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Filled.QrCode2,
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+    }
+}
+

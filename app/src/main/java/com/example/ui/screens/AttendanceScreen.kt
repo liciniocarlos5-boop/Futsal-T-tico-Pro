@@ -26,6 +26,7 @@ import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.SportsSoccer
+import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -93,10 +94,13 @@ fun AttendanceScreen(
     onApplyConvocados: () -> Unit,
     onClearAll: () -> Unit,
     onOpenOfficialSheet: (String) -> Unit,
+    onUpdateShiftLimit: (Int, Int) -> Unit = { _, _ -> },
+    onApplyShiftLimitAll: (Int) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     var showClearDialog by remember { mutableStateOf(false) }
+    var editingShiftAthlete by remember { mutableStateOf<AttendancePlayer?>(null) }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -257,7 +261,8 @@ fun AttendanceScreen(
                     onToggleGr = { onToggleGr(athlete.slot) },
                     onToggleLock = { onToggleLock(athlete.slot) },
                     onCycleMark = { onCycleMark(athlete.slot) },
-                    onToggleConvocado = { onToggleConvocado(athlete.slot) }
+                    onToggleConvocado = { onToggleConvocado(athlete.slot) },
+                    onEditShiftLimit = { editingShiftAthlete = athlete }
                 )
             }
         } else {
@@ -289,6 +294,21 @@ fun AttendanceScreen(
             }
         )
     }
+
+    editingShiftAthlete?.let { target ->
+        ShiftLimitDialog(
+            athlete = target,
+            onSaveSingle = { seconds ->
+                editingShiftAthlete = null
+                onUpdateShiftLimit(target.slot, seconds)
+            },
+            onApplyAll = { seconds ->
+                editingShiftAthlete = null
+                onApplyShiftLimitAll(seconds)
+            },
+            onDismiss = { editingShiftAthlete = null }
+        )
+    }
 }
 
 @Composable
@@ -299,7 +319,8 @@ private fun AttendanceRowCard(
     onToggleGr: () -> Unit,
     onToggleLock: () -> Unit,
     onCycleMark: () -> Unit,
-    onToggleConvocado: () -> Unit
+    onToggleConvocado: () -> Unit,
+    onEditShiftLimit: () -> Unit
 ) {
     val editable = !athlete.locked
     val fieldBg = if (editable) SurfaceWhite else SurfaceSubtle
@@ -312,9 +333,9 @@ private fun AttendanceRowCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 6.dp, vertical = 4.dp),
+                .padding(horizontal = 4.dp, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = Arrangement.spacedBy(1.dp)
         ) {
             // Shirt number
             BasicTextField(
@@ -329,7 +350,7 @@ private fun AttendanceRowCard(
                     textAlign = TextAlign.Center
                 ),
                 modifier = Modifier
-                    .width(34.dp)
+                    .width(32.dp)
                     .clip(RoundedCornerShape(6.dp))
                     .background(fieldBg)
                     .border(1.dp, BorderSlate, RoundedCornerShape(6.dp))
@@ -338,10 +359,14 @@ private fun AttendanceRowCard(
 
             // GR toggle
             Box(
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .clickable(enabled = editable) { onToggleGr() }
-                    .semantics { contentDescription = "Alternar Guarda-Redes ${athlete.name}" },
+                modifier = if (editable) {
+                    Modifier
+                        .minimumInteractiveComponentSize()
+                        .clickable { onToggleGr() }
+                        .semantics { contentDescription = "Alternar Guarda-Redes ${athlete.name}" }
+                } else {
+                    Modifier.padding(horizontal = 3.dp)
+                },
                 contentAlignment = Alignment.Center
             ) {
                 Box(
@@ -431,6 +456,74 @@ private fun AttendanceRowCard(
                 }
             }
 
+            // Inline consecutive shift timer icon (only for convocados)
+            if (athlete.convocado) {
+                val hasLimit = athlete.shiftLimitSec > 0
+                val compactLabel = if (athlete.shiftLimitSec % 60 == 0) {
+                    "${athlete.shiftLimitSec / 60}m"
+                } else {
+                    com.example.data.formatClock(athlete.shiftLimitSec)
+                }
+                Box(
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .clickable { onEditShiftLimit() }
+                        .testTag("att_shift_btn_${athlete.slot}")
+                        .semantics {
+                            contentDescription = if (hasLimit) {
+                                "Tempo de jogo seguido ${com.example.data.formatClock(athlete.shiftLimitSec)} para ${athlete.name}"
+                            } else {
+                                "Definir tempo de jogo seguido para ${athlete.name}"
+                            }
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (hasLimit) {
+                        Column(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(Color(0xFFFFFBEB))
+                                .border(1.dp, Color(0xFFF59E0B), RoundedCornerShape(6.dp))
+                                .padding(horizontal = 4.dp, vertical = 2.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Timer,
+                                contentDescription = null,
+                                tint = Color(0xFFD97706),
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Text(
+                                text = compactLabel,
+                                color = Color(0xFF92400E),
+                                fontFamily = SpaceGroteskFontFamily,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 9.sp,
+                                lineHeight = 10.sp,
+                                maxLines = 1
+                            )
+                        }
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .size(30.dp)
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(SurfaceSubtle)
+                                .border(1.dp, BorderSlate, RoundedCornerShape(6.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Timer,
+                                contentDescription = null,
+                                tint = TextMuted,
+                                modifier = Modifier.size(17.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
             // Convocado checkbox
             Checkbox(
                 checked = athlete.convocado,
@@ -439,6 +532,154 @@ private fun AttendanceRowCard(
             )
         }
     }
+}
+
+@Composable
+private fun ShiftLimitDialog(
+    athlete: AttendancePlayer,
+    onSaveSingle: (Int) -> Unit,
+    onApplyAll: (Int) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var selectedSec by remember(athlete.slot, athlete.shiftLimitSec) {
+        mutableStateOf(athlete.shiftLimitSec)
+    }
+    val presets = listOf(0, 120, 180, 240, 300, 360, 480, 600)
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Timer,
+                    contentDescription = null,
+                    tint = Color(0xFFD97706)
+                )
+                Column {
+                    Text(
+                        text = "Tempo de Jogo Seguido",
+                        fontFamily = SpaceGroteskFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp
+                    )
+                    Text(
+                        text = "#${athlete.num.ifBlank { "-" }} ${athlete.name.ifBlank { "Atleta" }}",
+                        fontSize = 12.sp,
+                        color = TextSecondary,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = "Ao atingir este tempo seguido em campo, o atleta começa a piscar com sinal luminoso no jogo.",
+                    fontSize = 12.sp,
+                    color = TextMuted
+                )
+
+                // Steppers + readout
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(SurfaceSubtle)
+                        .border(1.dp, BorderSlate, RoundedCornerShape(10.dp))
+                        .padding(horizontal = 6.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    TextButton(
+                        onClick = { selectedSec = (selectedSec - 30).coerceAtLeast(0) },
+                        modifier = Modifier.testTag("shift_minus_30_btn")
+                    ) {
+                        Text("−30s", fontWeight = FontWeight.Bold)
+                    }
+                    Text(
+                        text = if (selectedSec == 0) "OFF" else com.example.data.formatClock(selectedSec),
+                        fontFamily = com.example.ui.theme.JetBrainsMonoFontFamily,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 22.sp,
+                        color = if (selectedSec == 0) TextMuted else Color(0xFFD97706)
+                    )
+                    TextButton(
+                        onClick = { selectedSec = (selectedSec + 30).coerceAtMost(3600) },
+                        modifier = Modifier.testTag("shift_plus_30_btn")
+                    ) {
+                        Text("+30s", fontWeight = FontWeight.Bold)
+                    }
+                }
+
+                // Quick presets (2 rows of 4)
+                presets.chunked(4).forEach { rowPresets ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        rowPresets.forEach { sec ->
+                            val active = selectedSec == sec
+                            val label = if (sec == 0) "Off" else "${sec / 60}m"
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .minimumInteractiveComponentSize()
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(if (active) Color(0xFFD97706) else SurfaceSubtle)
+                                    .border(
+                                        1.dp,
+                                        if (active) Color(0xFFB45309) else BorderSlate,
+                                        RoundedCornerShape(8.dp)
+                                    )
+                                    .clickable { selectedSec = sec }
+                                    .padding(vertical = 8.dp)
+                                    .testTag("shift_preset_${sec}"),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = label,
+                                    color = if (active) Color.White else TextPrimary,
+                                    fontFamily = SpaceGroteskFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp
+                                )
+                            }
+                        }
+                    }
+                }
+
+                TextButton(
+                    onClick = { onApplyAll(selectedSec) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("shift_apply_all_btn")
+                ) {
+                    Text(
+                        text = "Aplicar a todos os convocados",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onSaveSingle(selectedSec) },
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                modifier = Modifier.testTag("shift_save_btn")
+            ) {
+                Text("Guardar", fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancelar")
+            }
+        }
+    )
 }
 
 @Composable

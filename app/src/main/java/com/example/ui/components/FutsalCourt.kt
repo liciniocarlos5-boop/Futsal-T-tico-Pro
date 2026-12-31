@@ -1,8 +1,13 @@
 package com.example.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -121,6 +126,22 @@ fun FutsalCourt(
     var showFormationDialog by remember { mutableStateOf(false) }
     var editingFormation by remember { mutableStateOf<TacticalFormation?>(null) }
     val draftCoords = remember { mutableStateListOf<Pair<Float, Float>>() }
+    val anyShiftAlert = players.take(5).any { it.isShiftAlertActive }
+    val shiftPulse = if (anyShiftAlert) {
+        val infiniteTransition = rememberInfiniteTransition(label = "court_shift_pulse")
+        val value by infiniteTransition.animateFloat(
+            initialValue = 0.25f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 520),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "court_shift_pulse_alpha"
+        )
+        value
+    } else {
+        0f
+    }
 
     fun savedCoordsFor(formation: TacticalFormation): List<Pair<Float, Float>> = when (formation) {
         TacticalFormation.CUSTOM_1 -> customFormation1Coords
@@ -378,6 +399,27 @@ fun FutsalCourt(
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(contentAlignment = Alignment.Center) {
+                            val shiftAlert = !isEditing && player.isShiftAlertActive
+
+                            // Luminous pulsing alert glow when player hits continuous shift limit
+                            if (shiftAlert) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(66.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            lerp(Color(0xFFFF3B30), Color(0xFFFFB020), 1f - shiftPulse)
+                                                .copy(alpha = 0.28f + 0.34f * shiftPulse)
+                                        )
+                                        .border(
+                                            width = 2.8.dp,
+                                            color = lerp(Color(0xFFFF9500), Color(0xFFFF2D20), shiftPulse)
+                                                .copy(alpha = 0.55f + 0.45f * shiftPulse),
+                                            shape = CircleShape
+                                        )
+                                )
+                            }
+
                             // Selection / drop-hover / edit-mode ring halo
                             if (isSelected || isHover || isEditing) {
                                 Box(
@@ -405,6 +447,21 @@ fun FutsalCourt(
                                 fontSize = 17.sp,
                                 numberFontFamily = playerNumberFontFamily
                             )
+
+                            // Flashing luminous beacon dot at top-left when shift limit reached
+                            if (shiftAlert) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.TopStart)
+                                        .offset(x = (-6).dp, y = (-2).dp)
+                                        .size(13.dp)
+                                        .shadow(4.dp, CircleShape)
+                                        .clip(CircleShape)
+                                        .background(lerp(Color(0xFFFFB020), Color(0xFFFF2D20), shiftPulse))
+                                        .border(1.5.dp, Color.White, CircleShape)
+                                        .testTag("court_shift_alert_$idx")
+                                )
+                            }
 
                             // Quick goal badge on sleeve (hidden while positioning custom formation)
                             if (!isEditing) {
@@ -435,19 +492,30 @@ fun FutsalCourt(
                             }
                         }
 
-                        // Time pill (or position badge in edit mode)
+                        // Time pill (or luminous alert / position badge)
+                        val shiftAlertPill = !isEditing && player.isShiftAlertActive
                         Box(
                             modifier = Modifier
                                 .offset(y = (-2).dp)
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(if (isEditing) BenchDividerGold else Color(0xD90F172A))
+                                .background(
+                                    when {
+                                        isEditing -> BenchDividerGold
+                                        shiftAlertPill -> lerp(Color(0xFFDC2626), Color(0xFFF59E0B), 1f - shiftPulse)
+                                        else -> Color(0xD90F172A)
+                                    }
+                                )
+                                .then(
+                                    if (shiftAlertPill) Modifier.border(1.dp, Color.White.copy(alpha = 0.75f), RoundedCornerShape(8.dp))
+                                    else Modifier
+                                )
                                 .padding(horizontal = 7.dp, vertical = 1.dp)
                         ) {
                             Text(
-                                text = if (isEditing) {
-                                    if (idx == 0) "GR" else "#${player.num}"
-                                } else {
-                                    formatClock(player.sec)
+                                text = when {
+                                    isEditing -> if (idx == 0) "GR" else "#${player.num}"
+                                    shiftAlertPill -> "⏱ ${formatClock(player.stintSec)}"
+                                    else -> formatClock(player.sec)
                                 },
                                 color = if (isEditing) TextPrimary else Color.White,
                                 fontFamily = playerNumberFontFamily,

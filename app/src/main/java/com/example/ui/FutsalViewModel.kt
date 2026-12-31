@@ -374,6 +374,54 @@ class FutsalViewModel(application: Application) : AndroidViewModel(application) 
         persistAttendance()
     }
 
+    fun updateAttendanceShiftLimit(slot: Int, limitSec: Int) {
+        val safeLimit = limitSec.coerceIn(0, 3600)
+        var targetName = ""
+        var targetNum = ""
+        _uiState.update { s ->
+            val updatedAtt = s.attendance.map { a ->
+                if (a.slot == slot) {
+                    targetName = a.name
+                    targetNum = a.num
+                    a.copy(shiftLimitSec = safeLimit)
+                } else a
+            }
+            val updatedPlayers = s.players.map { p ->
+                val matches = targetName.isNotBlank() &&
+                    p.name.equals(targetName, ignoreCase = true) &&
+                    (targetNum.isBlank() || p.num == targetNum)
+                if (matches) p.copy(shiftLimitSec = safeLimit) else p
+            }
+            s.copy(attendance = updatedAtt, players = updatedPlayers)
+        }
+        persistAttendance()
+        persistMatchTick()
+        val label = if (safeLimit == 0) "desativado" else com.example.data.formatClock(safeLimit)
+        _snackbarEvents.tryEmit("Tempo seguido de ${targetName.ifBlank { "atleta" }}: $label")
+    }
+
+    fun applyShiftLimitToAllConvocados(limitSec: Int) {
+        val safeLimit = limitSec.coerceIn(0, 3600)
+        _uiState.update { s ->
+            val updatedAtt = s.attendance.map { a ->
+                if (a.convocado) a.copy(shiftLimitSec = safeLimit) else a
+            }
+            val convocadoKeys = updatedAtt
+                .filter { it.convocado && it.name.isNotBlank() }
+                .map { it.num.trim() to it.name.trim().uppercase() }
+                .toSet()
+            val updatedPlayers = s.players.map { p ->
+                val key = p.num.trim() to p.name.trim().uppercase()
+                if (key in convocadoKeys) p.copy(shiftLimitSec = safeLimit) else p
+            }
+            s.copy(attendance = updatedAtt, players = updatedPlayers)
+        }
+        persistAttendance()
+        persistMatchTick()
+        val label = if (safeLimit == 0) "desativado" else com.example.data.formatClock(safeLimit)
+        _snackbarEvents.tryEmit("Tempo seguido aplicado a todos os convocados: $label")
+    }
+
     fun applyConvocadosToGame() {
         val current = _uiState.value
         if (current.convocadosCount == 0) {

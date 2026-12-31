@@ -142,7 +142,9 @@ class FutsalRepository(private val dao: FutsalDao) {
                 ycPeriod = p.ycPeriod,
                 rcPeriod = p.rcPeriod,
                 seasonSec = p.seasonSec,
-                seasonGoals = p.seasonGoals
+                seasonGoals = p.seasonGoals,
+                shiftLimitSec = p.shiftLimitSec,
+                stintSec = p.stintSec
             )
         }
         val goalEntities = state.goalLog.mapIndexed { idx, g ->
@@ -172,7 +174,8 @@ class FutsalRepository(private val dao: FutsalDao) {
                 name = a.name,
                 isGr = a.isGr,
                 markSymbol = a.mark.symbol,
-                convocado = a.convocado
+                convocado = a.convocado,
+                shiftLimitSec = a.shiftLimitSec
             )
         }
         val contactEntities = state.contacts.map { c ->
@@ -253,7 +256,9 @@ class FutsalRepository(private val dao: FutsalDao) {
                 ycPeriod = p.ycPeriod,
                 rcPeriod = p.rcPeriod,
                 seasonSec = p.seasonSec,
-                seasonGoals = p.seasonGoals
+                seasonGoals = p.seasonGoals,
+                shiftLimitSec = p.shiftLimitSec,
+                stintSec = p.stintSec
             )
         }
         dao.upsertMatchState(stateEntity)
@@ -273,7 +278,7 @@ class FutsalRepository(private val dao: FutsalDao) {
 
     suspend fun saveAttendance(list: List<AttendancePlayer>) {
         dao.upsertAttendance(list.map {
-            AttendancePlayerEntity(it.slot, it.num, it.name, it.isGr, it.mark.symbol, it.convocado)
+            AttendancePlayerEntity(it.slot, it.num, it.name, it.isGr, it.mark.symbol, it.convocado, it.shiftLimitSec)
         })
     }
 
@@ -342,7 +347,9 @@ class FutsalRepository(private val dao: FutsalDao) {
         ycPeriod = ycPeriod,
         rcPeriod = rcPeriod,
         seasonSec = seasonSec,
-        seasonGoals = seasonGoals
+        seasonGoals = seasonGoals,
+        shiftLimitSec = shiftLimitSec,
+        stintSec = stintSec
     )
 
     private fun GoalLogEntity.toDomain() = GoalLogEntry(
@@ -372,7 +379,8 @@ class FutsalRepository(private val dao: FutsalDao) {
         isGr = isGr,
         mark = AttendanceMark.fromSymbol(markSymbol),
         convocado = convocado,
-        locked = true
+        locked = true,
+        shiftLimitSec = shiftLimitSec
     )
 
     private fun ContactEntity.toDomain() = ContactEntry(

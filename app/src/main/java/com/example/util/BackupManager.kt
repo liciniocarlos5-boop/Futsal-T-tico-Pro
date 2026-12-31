@@ -107,6 +107,8 @@ object BackupManager {
                 put("rcPeriod", p.rcPeriod)
                 put("seasonSec", p.seasonSec)
                 put("seasonGoals", p.seasonGoals)
+                put("shiftLimitSec", p.shiftLimitSec)
+                put("stintSec", p.stintSec)
             })
         }
         root.put("players", playersArr)
@@ -144,6 +146,7 @@ object BackupManager {
                 put("isGr", a.isGr)
                 put("mark", a.mark.symbol)
                 put("convocado", a.convocado)
+                put("shiftLimitSec", a.shiftLimitSec)
             })
         }
         root.put("attendance", attArr)
@@ -200,7 +203,9 @@ object BackupManager {
                 ycPeriod = o.optInt("ycPeriod", 0),
                 rcPeriod = o.optInt("rcPeriod", 0),
                 seasonSec = o.optInt("seasonSec", 0),
-                seasonGoals = o.optInt("seasonGoals", 0)
+                seasonGoals = o.optInt("seasonGoals", 0),
+                shiftLimitSec = o.optInt("shiftLimitSec", 0),
+                stintSec = o.optInt("stintSec", 0)
             )
         }.ifEmpty { current.players }
 
@@ -245,7 +250,8 @@ object BackupManager {
                 isGr = o.optBoolean("isGr", false),
                 mark = AttendanceMark.fromSymbol(o.optString("mark", AttendanceMark.PRESENT.symbol)),
                 convocado = o.optBoolean("convocado", false),
-                locked = true
+                locked = true,
+                shiftLimitSec = o.optInt("shiftLimitSec", 0)
             )
         }.ifEmpty { current.attendance }
 

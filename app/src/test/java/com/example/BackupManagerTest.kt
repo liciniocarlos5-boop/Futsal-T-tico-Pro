@@ -44,7 +44,7 @@ class BackupManagerTest {
             benchZebraColorHex = 0xFFECFDF5.toInt(),
             syncZebraWithBackground = true,
             attendance = FutsalUiState().attendance.mapIndexed { idx, a ->
-                if (idx == 0) a.copy(mark = AttendanceMark.JUSTIFIED, convocado = true) else a
+                if (idx == 0) a.copy(mark = AttendanceMark.JUSTIFIED, convocado = true, shiftLimitSec = 240) else a
             },
             contacts = FutsalUiState().contacts.mapIndexed { idx, c ->
                 if (idx == 0) c.copy(notes = "Asma") else c
@@ -82,6 +82,7 @@ class BackupManagerTest {
         assertEquals(2, restored.homeGoalEvents.size)
         assertTrue(restored.players[5].yc)
         assertEquals(AttendanceMark.JUSTIFIED, restored.attendance[0].mark)
+        assertEquals(240, restored.attendance[0].shiftLimitSec)
         assertEquals("Asma", restored.contacts[0].notes)
         assertNotNull(restored.crestPath)
 

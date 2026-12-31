@@ -122,4 +122,46 @@ class MatchEngineTest {
         assertTrue(result.players[5].isGr)
         assertEquals("EPSILON", result.players[6].name)
     }
+
+    @Test
+    fun shiftLimit_tracksStintAlertsAndResetsOnlyOnCourtBenchSwap() {
+        var state = FutsalUiState()
+        val att = listOf(
+            AttendancePlayer(0, "1", "GK1", isGr = true, convocado = true, shiftLimitSec = 0),
+            AttendancePlayer(1, "10", "ALFA", isGr = false, convocado = true, shiftLimitSec = 3),
+            AttendancePlayer(2, "7", "BETA", isGr = false, convocado = true, shiftLimitSec = 180),
+            AttendancePlayer(3, "8", "GAMA", isGr = false, convocado = true, shiftLimitSec = 0),
+            AttendancePlayer(4, "9", "DELTA", isGr = false, convocado = true, shiftLimitSec = 0),
+            AttendancePlayer(5, "11", "SUB1", isGr = false, convocado = true, shiftLimitSec = 120),
+        )
+        state = MatchEngine.applyConvocados(state, att)
+        assertEquals(3, state.players[1].shiftLimitSec)
+        assertEquals(120, state.players[5].shiftLimitSec)
+
+        // Tick 2 seconds: stint is 2, not yet alerting
+        state = MatchEngine.tickOneSecond(state)
+        state = MatchEngine.tickOneSecond(state)
+        assertEquals(2, state.players[1].stintSec)
+        assertEquals(0, state.players[5].stintSec)
+        org.junit.Assert.assertFalse(state.players[1].isShiftAlertActive)
+
+        // Tick 3rd second: ALFA reaches 3s limit -> alert active!
+        state = MatchEngine.tickOneSecond(state)
+        assertEquals(3, state.players[1].stintSec)
+        assertTrue(state.players[1].isShiftAlertActive)
+
+        // Court-to-court tactical swap preserves stintSec & alert
+        state = MatchEngine.swapSlots(state, 1, 2)
+        assertEquals("ALFA", state.players[2].name)
+        assertEquals(3, state.players[2].stintSec)
+        assertTrue(state.players[2].isShiftAlertActive)
+
+        // Subbing ALFA off to bench (slot 5) resets stintSec to 0 and clears alert
+        state = MatchEngine.swapSlots(state, 2, 5)
+        assertEquals("ALFA", state.players[5].name)
+        assertEquals(0, state.players[5].stintSec)
+        org.junit.Assert.assertFalse(state.players[5].isShiftAlertActive)
+        assertEquals("SUB1", state.players[2].name)
+        assertEquals(0, state.players[2].stintSec)
+    }
 }

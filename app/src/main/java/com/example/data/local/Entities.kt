@@ -21,7 +21,9 @@ data class MatchPlayerEntity(
     val ycPeriod: Int,
     val rcPeriod: Int,
     val seasonSec: Int,
-    val seasonGoals: Int
+    val seasonGoals: Int,
+    val shiftLimitSec: Int,
+    val stintSec: Int
 )
 
 @Entity(tableName = "match_state")
@@ -92,7 +94,8 @@ data class AttendancePlayerEntity(
     val name: String,
     val isGr: Boolean,
     val markSymbol: String,
-    val convocado: Boolean
+    val convocado: Boolean,
+    val shiftLimitSec: Int
 )
 
 @Entity(tableName = "contacts")

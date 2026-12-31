@@ -1231,10 +1231,10 @@ fun TutorialScreen(modifier: Modifier = Modifier) {
             "Personaliza as cores da app (barra, fundo, efeito zebra, meia quadra, camisolas de campo/GR/banco e dígitos LED) e escolhe separadamente o tipo de letra e de número para o placar e para os atletas — com pré-visualização em direto.",
         "7. Esquemas Táticos (☰ MENU)" to
             "Organiza os teus esquemas em 4 secções: Cantos, Lançamentos, Livres e S. Pressão. Podes importar imagens (otimizadas automaticamente para o menor formato entre WebP/JPEG) e documentos PDF com visualizador em ecrã inteiro.",
-        "8. Presenças & Convocados (☰ MENU)" to
-            "Usa o cadeado geral ou os individuais para editar números, marcar quem é GR e editar nomes. Marca ✔ (Presente), J (Justificada) ou ✖ (Falta), seleciona até 14 convocados e toca em Passar Convocados p/ Jogo (o 1.º GR vai para a camisola amarela e o 2.º GR para o banco).",
+        "8. Presenças, Convocados & Tempo Seguido (☰ MENU)" to
+            "Usa o cadeado geral ou os individuais para editar números, marcar quem é GR e editar nomes. Marca ✔ (Presente), J (Justificada) ou ✖ (Falta), seleciona até 14 convocados e em cada convocado usa o ícone de relógio (Tempo seguido) para definir o limite em campo (ou aplicar a todos). Assim que o atleta atingir esse tempo seguido, pisca com sinal luminoso na meia quadra e no Modo Lista até sair! Toca em Passar Convocados p/ Jogo (o 1.º GR vai para a camisola amarela e o 2.º GR para o banco).",
         "9. Contactos & Emergência" to
-            "Separador independente com chamada direta num toque (112, SNS 24, Ligar e Emergência) e Folha Oficial A4.",
+            "Separador independente com chamada direta num toque (112, SNS 24, Ligar e Emergência) e Folha Oficial A4. Em tablets sem cartão SIM, usa o ícone de QR Code em cada número (qualquer telemóvel aponta a câmara e liga logo) ou o botão BT no topo para ligar tablet e telemóvel por Bluetooth (com a app aberta nos dois aparelhos).",
         "10. Relatório Final (1.ª & 2.ª Parte), WhatsApp & Backup Total" to
             "A Folha Oficial e o WhatsApp juntam automaticamente os parciais da 1.ª Parte, 2.ª Parte, Totais Finais e Marcadores. Usa o ícone de disquete no topo (Backup Total) para guardar ou restaurar uma cópia JSON completa de todos os teus dados, cores, letras e preferências."
     )
@@ -1273,14 +1273,24 @@ fun TutorialScreen(modifier: Modifier = Modifier) {
 @Composable
 fun PrivacyPolicyScreen(modifier: Modifier = Modifier) {
     val paragraphs = listOf(
+        "Última atualização" to
+            "31 de dezembro de 2026 — Aplicação Futsal Tático Pro",
         "1. Armazenamento 100% Local e Offline" to
-            "A aplicação Futsal Tático Pro foi concebida para funcionar integralmente no dispositivo do utilizador. Todos os dados inseridos (nomes de atletas, convocatórias, estatísticas de jogo, presenças e contactos de emergência) são guardados exclusivamente na base de dados local do telemóvel.",
-        "2. Zero Recolha ou Partilha Externa" to
-            "O programador não recolhe, não transmite, não vende nem tem acesso a qualquer dado pessoal ou desportivo registado na aplicação.",
-        "3. Proteção de Dados de Menores & Contactos" to
-            "Os contactos telefónicos e notas médicas introduzidos no separador Contactos & Emergência destinam-se apenas ao uso privado e rápido da equipa técnica em contexto de treino ou competição, permanecendo sob controlo exclusivo do utilizador.",
-        "4. Eliminação de Dados" to
-            "O utilizador pode apagar todos os registos a qualquer momento utilizando os botões de limpeza integrados na aplicação ou limpando os dados da app nas definições do Android."
+            "A aplicação Futsal Tático Pro foi concebida para funcionar integralmente no dispositivo do utilizador. Todos os dados inseridos (nomes de atletas, convocatórias, estatísticas de jogo, limites de tempo seguido, presenças, esquemas táticos, preferências visuais e contactos de emergência) são guardados exclusivamente na base de dados local do telemóvel ou tablet.",
+        "2. Zero Recolha, Publicidade ou Venda de Dados" to
+            "O programador não recolhe, não transmite para servidores próprios, não vende, não partilha com terceiros nem utiliza publicidade ou rastreadores. Nenhum dado pessoal ou desportivo sai do dispositivo para o programador.",
+        "3. Permissões e Funcionalidades do Dispositivo" to
+            "• Bluetooth (Dispositivos próximos): utilizado exclusivamente na funcionalidade opcional Tablet ↔ Telemóvel para listar aparelhos já emparelhados nas definições do Android e enviar um número selecionado para o marcador telefónico do telemóvel. Não recolhe localização nem dados externos.\n• Ficheiros e Imagens (seletor do Android): acedidos apenas quando o utilizador escolhe um emblema, importa imagens/PDFs para Esquemas Táticos ou exporta/importa um Backup Total JSON.\n• Códigos QR e Marcador Telefónico: os códigos QR de chamada são gerados localmente no aparelho. Tocar em ligar apenas abre o marcador nativo do Android (a app não realiza chamadas ocultas nem acede ao registo de chamadas).\n• Partilha e Impressão: exportações para WhatsApp, partilha do sistema e impressão PDF são sempre iniciadas manualmente pelo utilizador.",
+        "4. Cópias de Segurança (Backups)" to
+            "As cópias JSON criadas em Backup Total ficam sob controlo exclusivo do utilizador. Além disso, o sistema Android pode efetuar cópia de segurança automática dos dados da app para a própria conta Google do utilizador, conforme as definições de privacidade do dispositivo.",
+        "5. Dados de Menores, Contactos e Notas Médicas (RGPD)" to
+            "Os contactos telefónicos e notas médicas introduzidos em Contactos & Emergência destinam-se apenas ao uso privado da equipa técnica em contexto de treino ou competição. Cabe ao utilizador, treinador ou clube garantir que possui autorização/consentimento adequado para registar esses dados e proteger cópias exportadas ou partilhadas.",
+        "6. Retenção e Eliminação de Dados" to
+            "Os dados permanecem apenas no dispositivo enquanto o utilizador o pretender. É possível apagar todos os registos a qualquer momento através dos botões de limpeza da própria aplicação, limpando os dados da app nas definições do Android ou desinstalando a aplicação.",
+        "7. Alterações a Esta Política" to
+            "Esta Política de Privacidade pode ser atualizada sempre que sejam adicionadas novas funcionalidades relevantes. A versão mais recente estará sempre disponível neste ecrã.",
+        "8. Contacto do Responsável" to
+            "Para dúvidas ou pedidos relacionados com esta Política de Privacidade, contacta o programador através de: liciniocarlos5@gmail.com"
     )
 
     LazyColumn(

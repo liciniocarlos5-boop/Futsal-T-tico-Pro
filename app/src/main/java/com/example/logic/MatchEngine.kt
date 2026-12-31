@@ -34,7 +34,8 @@ object MatchEngine {
                     p1Sec = p1s,
                     p2Sec = p2s,
                     sec = p1s + p2s,
-                    seasonSec = p.seasonSec + 1
+                    seasonSec = p.seasonSec + 1,
+                    stintSec = p.stintSec + 1
                 )
             } else {
                 p
@@ -260,10 +261,18 @@ object MatchEngine {
         if (fromIdx == toIdx || fromIdx !in state.players.indices || toIdx !in state.players.indices) {
             return state
         }
+        val fromOnCourt = fromIdx < 5
+        val toOnCourt = toIdx < 5
         val list = state.players.toMutableList()
         val tmp = list[fromIdx]
-        list[fromIdx] = list[toIdx]
-        list[toIdx] = tmp
+        val other = list[toIdx]
+        if (fromOnCourt != toOnCourt) {
+            list[fromIdx] = other.copy(stintSec = 0)
+            list[toIdx] = tmp.copy(stintSec = 0)
+        } else {
+            list[fromIdx] = other
+            list[toIdx] = tmp
+        }
         return state.copy(players = list, selectedCourtIdx = null)
     }
 
@@ -299,7 +308,8 @@ object MatchEngine {
             it.copy(
                 sec = 0, p1Sec = 0, p2Sec = 0,
                 goals = 0, p1Goals = 0, p2Goals = 0,
-                yc = false, rc = false, ycPeriod = 0, rcPeriod = 0
+                yc = false, rc = false, ycPeriod = 0, rcPeriod = 0,
+                stintSec = 0
             )
         }
         return state.copy(
@@ -362,7 +372,9 @@ object MatchEngine {
                     name = entry.name.ifBlank { "---" },
                     isGr = entry.isGr,
                     seasonSec = existing?.seasonSec ?: 0,
-                    seasonGoals = existing?.seasonGoals ?: 0
+                    seasonGoals = existing?.seasonGoals ?: 0,
+                    shiftLimitSec = entry.shiftLimitSec,
+                    stintSec = 0
                 )
             } else {
                 PlayerState(

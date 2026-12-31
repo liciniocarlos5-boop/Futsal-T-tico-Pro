@@ -1,6 +1,10 @@
 package com.example
 
+import android.Manifest
+import android.bluetooth.BluetoothAdapter
+import android.content.Intent
 import android.graphics.BitmapFactory
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -115,17 +119,22 @@ import com.example.ui.theme.SurfaceMuted
 import com.example.ui.theme.SurfaceWhite
 import com.example.ui.theme.TextPrimary
 import com.example.util.BackupManager
+import com.example.util.BluetoothDialBridge
+import com.example.util.ReportGenerator
 import kotlinx.coroutines.launch
 import java.io.File
 
 class MainActivity : ComponentActivity() {
     private val viewModel: FutsalViewModel by viewModels()
+    private lateinit var bluetoothBridge: BluetoothDialBridge
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        bluetoothBridge = BluetoothDialBridge(applicationContext)
         enableEdgeToEdge()
         setContent {
             val state by viewModel.uiState.collectAsStateWithLifecycle()
+            val btState by bluetoothBridge.state.collectAsStateWithLifecycle()
             val snackbarHostState = remember { SnackbarHostState() }
             val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
             val scope = rememberCoroutineScope()
@@ -165,10 +174,43 @@ class MainActivity : ComponentActivity() {
                 if (uri != null) viewModel.importBackup(uri)
             }
 
+            val bluetoothPermissionLauncher = rememberLauncherForActivityResult(
+                contract = ActivityResultContracts.RequestPermission()
+            ) { granted ->
+                bluetoothBridge.refreshEnvironment()
+                if (!granted) {
+                    scope.launch {
+                        snackbarHostState.showSnackbar("Permissão Bluetooth recusada. Usa o QR Code em cada contacto.")
+                    }
+                }
+            }
+
+            val enableBluetoothLauncher = rememberLauncherForActivityResult(
+                contract = ActivityResultContracts.StartActivityForResult()
+            ) {
+                bluetoothBridge.refreshEnvironment()
+            }
+
             LaunchedEffect(Unit) {
                 viewModel.snackbarEvents.collect { msg ->
                     snackbarHostState.currentSnackbarData?.dismiss()
                     snackbarHostState.showSnackbar(msg)
+                }
+            }
+
+            LaunchedEffect(Unit) {
+                bluetoothBridge.events.collect { msg ->
+                    snackbarHostState.currentSnackbarData?.dismiss()
+                    snackbarHostState.showSnackbar(msg)
+                }
+            }
+
+            LaunchedEffect(Unit) {
+                bluetoothBridge.incomingDialRequests.collect { req ->
+                    val label = req.label.ifBlank { req.number }
+                    snackbarHostState.currentSnackbarData?.dismiss()
+                    snackbarHostState.showSnackbar("Chamada recebida do tablet: $label")
+                    ReportGenerator.dialPhone(this@MainActivity, req.number)
                 }
             }
 
@@ -431,7 +473,9 @@ class MainActivity : ComponentActivity() {
                                         onToggleConvocado = viewModel::toggleAttendanceConvocado,
                                         onApplyConvocados = viewModel::applyConvocadosToGame,
                                         onClearAll = viewModel::clearAllAttendanceAndGame,
-                                        onOpenOfficialSheet = viewModel::openAttendanceReport
+                                        onOpenOfficialSheet = viewModel::openAttendanceReport,
+                                        onUpdateShiftLimit = viewModel::updateAttendanceShiftLimit,
+                                        onApplyShiftLimitAll = viewModel::applyShiftLimitToAllConvocados
                                     )
 
                                     FutsalRoute.CONTACTOS -> ContactsScreen(
@@ -439,7 +483,41 @@ class MainActivity : ComponentActivity() {
                                         onToggleLock = viewModel::toggleContactLock,
                                         onUpdateContact = viewModel::updateContactField,
                                         onClearAll = viewModel::clearAllContacts,
-                                        onOpenOfficialSheet = viewModel::openContactsReport
+                                        onOpenOfficialSheet = viewModel::openContactsReport,
+                                        bridgeState = btState,
+                                        onRequestBtPermission = {
+                                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                                                bluetoothPermissionLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT)
+                                            } else {
+                                                bluetoothBridge.refreshEnvironment()
+                                            }
+                                        },
+                                        onRequestEnableBt = {
+                                            try {
+                                                enableBluetoothLauncher.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
+                                            } catch (_: Exception) {
+                                                scope.launch {
+                                                    snackbarHostState.showSnackbar("Não foi possível pedir ativação do Bluetooth.")
+                                                }
+                                            }
+                                        },
+                                        onRefreshBtDevices = { bluetoothBridge.refreshEnvironment() },
+                                        onStartPhoneListening = { bluetoothBridge.startListeningAsPhone() },
+                                        onConnectTabletToDevice = { address, name ->
+                                            bluetoothBridge.connectToPhoneAsTablet(address, name)
+                                        },
+                                        onDisconnectBt = { bluetoothBridge.disconnect() },
+                                        onSendBtDial = { number, label ->
+                                            scope.launch {
+                                                val ok = bluetoothBridge.sendDialRequest(number, label)
+                                                if (ok) {
+                                                    snackbarHostState.showSnackbar("A enviar $label para o telemóvel…")
+                                                } else {
+                                                    snackbarHostState.showSnackbar("Falha no Bluetooth — a abrir marcador local.")
+                                                    ReportGenerator.dialPhone(this@MainActivity, number)
+                                                }
+                                            }
+                                        }
                                     )
 
                                     FutsalRoute.EPOCA -> SeasonScreen(
@@ -536,6 +614,13 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onDestroy() {
+        if (::bluetoothBridge.isInitialized) {
+            bluetoothBridge.release()
+        }
+        super.onDestroy()
     }
 }
 

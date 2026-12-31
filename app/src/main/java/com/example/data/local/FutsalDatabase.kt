@@ -24,7 +24,7 @@ import com.example.ui.theme.LedGreen
         ContactEntity::class,
         TacticalSchemeEntity::class
     ],
-    version = 9,
+    version = 10,
     exportSchema = false
 )
 abstract class FutsalDatabase : RoomDatabase() {
@@ -108,6 +108,14 @@ abstract class FutsalDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_9_10 = object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE attendance_players ADD COLUMN shiftLimitSec INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE match_players ADD COLUMN shiftLimitSec INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE match_players ADD COLUMN stintSec INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         fun getInstance(context: Context): FutsalDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -123,7 +131,8 @@ abstract class FutsalDatabase : RoomDatabase() {
                         MIGRATION_5_6,
                         MIGRATION_6_7,
                         MIGRATION_7_8,
-                        MIGRATION_8_9
+                        MIGRATION_8_9,
+                        MIGRATION_9_10
                     )
                     .build().also { INSTANCE = it }
             }

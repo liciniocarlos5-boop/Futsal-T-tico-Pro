@@ -1,6 +1,11 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -51,6 +56,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -648,8 +654,25 @@ private fun BenchPlayerRow(
     onDragEnd: () -> Unit,
     onDragCancel: () -> Unit
 ) {
+    val shiftAlert = isOnCourt && player.isShiftAlertActive
+    val shiftPulse = if (shiftAlert) {
+        val inf = rememberInfiniteTransition(label = "list_shift_pulse_$slotIdx")
+        val pVal by inf.animateFloat(
+            initialValue = 0.25f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 520),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "list_shift_alpha_$slotIdx"
+        )
+        pVal
+    } else {
+        0f
+    }
+
     val (zebraLight, zebraDark) = zebraRowTones(zebraColor)
-    val bgColor by animateColorAsState(
+    val baseBgColor by animateColorAsState(
         targetValue = when {
             isDropHover -> DropHoverBlueBg
             isSelected -> DropHoverBlueBg.copy(alpha = 0.72f)
@@ -662,12 +685,18 @@ private fun BenchPlayerRow(
         },
         label = "bench_bg_$slotIdx"
     )
+    val bgColor = if (shiftAlert) {
+        lerp(baseBgColor, Color(0xFFFF3B30), 0.10f + 0.16f * shiftPulse)
+    } else {
+        baseBgColor
+    }
     val isDarkBg = bgColor.luminance() <= 0.45f
     val rowPrimaryText = if (isDarkBg) Color.White else TextPrimary
     val rowSecondaryText = if (isDarkBg) Color(0xFFE2E8F0) else TextSecondary
     val rowMutedText = if (isDarkBg) Color(0xFFCBD5E1) else TextMuted
     val rowDragTint = if (isDarkBg) Color(0xFFCBD5E1) else Color(0xFF94A3B8)
     val accentBorder = when {
+        shiftAlert -> lerp(Color(0xFFFF9500), Color(0xFFFF2D20), shiftPulse)
         player.rc -> CardRedAccent
         player.yc -> CardYellowAccent
         isOnCourt -> ActionGreen
@@ -692,6 +721,11 @@ private fun BenchPlayerRow(
                 when {
                     isDropHover -> Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(8.dp))
                     isSelected -> Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(8.dp))
+                    shiftAlert -> Modifier.border(
+                        2.dp,
+                        lerp(Color(0xFFFF9500), Color(0xFFFF2D20), shiftPulse).copy(alpha = 0.55f + 0.45f * shiftPulse),
+                        RoundedCornerShape(8.dp)
+                    )
                     else -> Modifier.border(0.5.dp, BorderLight, RoundedCornerShape(8.dp))
                 }
             )
@@ -760,6 +794,23 @@ private fun BenchPlayerRow(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                    if (shiftAlert) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(lerp(Color(0xFFF59E0B), Color(0xFFDC2626), shiftPulse))
+                                .padding(horizontal = 4.dp, vertical = 1.dp)
+                                .testTag("court_list_shift_alert_$slotIdx")
+                        ) {
+                            Text(
+                                text = "⏱${formatClock(player.stintSec)}",
+                                color = Color.White,
+                                fontFamily = numberFontFamily,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 9.sp
+                            )
+                        }
+                    }
                     if (player.goals > 0) {
                         Box(
                             modifier = Modifier
