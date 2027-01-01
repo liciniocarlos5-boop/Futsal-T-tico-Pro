@@ -49,6 +49,7 @@ import com.example.ui.theme.SpaceGroteskFontFamily
 import com.example.ui.theme.SurfaceMuted
 import com.example.ui.theme.SurfaceWhite
 import com.example.ui.theme.TextPrimary
+import com.example.ui.theme.TextSecondary
 import com.example.util.ReportGenerator
 
 @Composable
@@ -272,11 +273,63 @@ private fun AttendanceReportPreview(data: SheetPreviewData.AttendanceReport) {
             fontSize = 15.sp,
             color = TextPrimary
         )
+        Text(
+            text = data.periodLabel,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = TextSecondary
+        )
         HorizontalDivider(thickness = 2.dp, color = TextPrimary)
-        Column(modifier = Modifier.border(1.dp, BorderSlate)) {
-            SheetRow(listOf("#", "Atleta", "Estado", "Convocado"), header = true)
-            data.rows.forEach { a ->
-                SheetRow(listOf(a.num, a.name, a.mark.symbol, if (a.convocado) "Sim" else "Não"))
+        if (data.weekStartIso.isNotBlank()) {
+            val days = com.example.util.AttendanceDateUtils.weekDays(data.weekStartIso)
+            val cols = buildList {
+                add("#" to 32.dp)
+                add("Atleta" to 110.dp)
+                days.forEach { d -> add("${d.shortName} ${d.dayNumber}" to 48.dp) }
+                add("Conv." to 48.dp)
+            }
+            Column(
+                modifier = Modifier
+                    .horizontalScroll(rememberScrollState())
+                    .border(1.dp, BorderSlate)
+            ) {
+                SheetFixedRow(cols, header = true)
+                data.rows.forEach { a ->
+                    val cells = buildList {
+                        add(a.num to 32.dp)
+                        add(a.name to 110.dp)
+                        days.forEach { d ->
+                            val m = data.weekRecords[
+                                com.example.util.AttendanceDateUtils.recordKey(data.weekStartIso, a.slot, d.dayIndex)
+                            ] ?: com.example.data.AttendanceMark.NONE
+                            add(m.symbol to 48.dp)
+                        }
+                        add((if (a.convocado) "Sim" else "Não") to 48.dp)
+                    }
+                    SheetFixedRow(cells)
+                }
+            }
+            Text(
+                text = "Legenda: ✔ Presente | J Justificada | ✖ Falta | — Sem atividade",
+                fontSize = 10.sp,
+                color = TextSecondary
+            )
+        } else {
+            Column(modifier = Modifier.border(1.dp, BorderSlate)) {
+                SheetRow(listOf("#", "Atleta", "✔", "J", "✖", "%"), header = true)
+                data.summaryRows.forEach { r ->
+                    val pct = if (r.totalSessions > 0) "${r.attendancePercent}%" else "—"
+                    SheetRow(
+                        listOf(
+                            r.num,
+                            r.name,
+                            "${r.presentCount}",
+                            "${r.justifiedCount}",
+                            "${r.absentCount}",
+                            pct
+                        )
+                    )
+                }
             }
         }
     }

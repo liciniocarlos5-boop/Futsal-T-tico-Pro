@@ -129,26 +129,96 @@ object ReportGenerator {
         )
     }
 
-    fun buildAttendanceReport(tipo: String, attendance: List<AttendancePlayer>): OfficialSheetContent {
+    fun buildAttendanceReport(
+        tab: com.example.data.AttendanceTab,
+        attendance: List<AttendancePlayer>,
+        weekStartIso: String,
+        selectedMonthYear: Pair<Int, Int>,
+        records: Map<String, com.example.data.AttendanceMark>
+    ): OfficialSheetContent {
         val visible = attendance.filter { it.name.isNotBlank() }
-        val rows = visible.joinToString("") { a ->
-            "<tr><td>${escapeHtml(a.num)}</td><td>${escapeHtml(a.name)}</td><td>${escapeHtml(a.mark.symbol)}</td><td>${if (a.convocado) "Sim" else "Não"}</td></tr>"
+        val periodLabel = when (tab) {
+            com.example.data.AttendanceTab.SEMANAL -> AttendanceDateUtils.formatWeekRangeLabel(weekStartIso)
+            com.example.data.AttendanceTab.MENSAL ->
+                "Mês: ${AttendanceDateUtils.formatMonthYearLabel(selectedMonthYear.first, selectedMonthYear.second)}"
+            com.example.data.AttendanceTab.ANUAL -> {
+                val weeks = AttendanceDateUtils.countRecordedWeeks(records)
+                "Resumo Anual ($weeks semana${if (weeks == 1) "" else "s"} registada${if (weeks == 1) "" else "s"})"
+            }
         }
-        val title = "Folha Oficial de Presenças — ${tipo.uppercase()}"
-        val body = """
-            <h2>FOLHA OFICIAL DE PRESENÇAS — ${escapeHtml(tipo.uppercase())}</h2>
-            <table>
-              <tr><th>#</th><th>Atleta</th><th>Estado</th><th>Convocado</th></tr>
-              $rows
-            </table>
-        """.trimIndent()
 
-        return OfficialSheetContent(
-            title = title,
-            htmlBody = wrapHtmlDocument(title, body),
-            jobName = "Futsal_Presencas_$tipo",
-            previewData = SheetPreviewData.AttendanceReport(tipo = tipo, rows = visible)
-        )
+        val title = "Folha Oficial de Presenças — ${tab.label.uppercase()}"
+        return if (tab == com.example.data.AttendanceTab.SEMANAL) {
+            val days = AttendanceDateUtils.weekDays(weekStartIso)
+            val dayHeaders = days.joinToString("") { d ->
+                "<th>${escapeHtml(d.shortName)}<br/>${escapeHtml(d.dayNumber)}</th>"
+            }
+            val rows = visible.joinToString("") { a ->
+                val dayCells = days.joinToString("") { d ->
+                    val mark = records[AttendanceDateUtils.recordKey(weekStartIso, a.slot, d.dayIndex)]
+                        ?: com.example.data.AttendanceMark.NONE
+                    "<td>${escapeHtml(mark.symbol)}</td>"
+                }
+                "<tr><td>${escapeHtml(a.num)}</td><td>${escapeHtml(a.name)}</td>$dayCells<td>${if (a.convocado) "Sim" else "Não"}</td></tr>"
+            }
+            val body = """
+                <h2>FOLHA OFICIAL DE PRESENÇAS — SEMANAL</h2>
+                <p><strong>${escapeHtml(periodLabel)}</strong></p>
+                <table>
+                  <tr><th>#</th><th>Atleta</th>$dayHeaders<th>Conv.</th></tr>
+                  $rows
+                </table>
+                <p style="font-size:10px;color:#555;margin-top:6px;">Legenda: ✔ Presente | J Justificada | ✖ Falta | — Sem atividade</p>
+            """.trimIndent()
+
+            OfficialSheetContent(
+                title = title,
+                htmlBody = wrapHtmlDocument(title, body),
+                jobName = "Futsal_Presencas_Semanal_$weekStartIso",
+                previewData = SheetPreviewData.AttendanceReport(
+                    tipo = tab.label,
+                    periodLabel = periodLabel,
+                    rows = visible,
+                    weekStartIso = weekStartIso,
+                    weekRecords = records
+                )
+            )
+        } else {
+            val summaryRows = if (tab == com.example.data.AttendanceTab.MENSAL) {
+                AttendanceDateUtils.computeMonthSummary(
+                    attendance = attendance,
+                    records = records,
+                    year = selectedMonthYear.first,
+                    month = selectedMonthYear.second
+                )
+            } else {
+                AttendanceDateUtils.computeAnnualSummary(attendance = attendance, records = records)
+            }
+            val rows = summaryRows.joinToString("") { r ->
+                val pct = if (r.totalSessions > 0) "${r.attendancePercent}%" else "—"
+                "<tr><td>${escapeHtml(r.num)}</td><td>${escapeHtml(r.name)}</td><td>${r.presentCount}</td><td>${r.justifiedCount}</td><td>${r.absentCount}</td><td><strong>$pct</strong></td></tr>"
+            }
+            val body = """
+                <h2>FOLHA OFICIAL DE PRESENÇAS — ${escapeHtml(tab.label.uppercase())}</h2>
+                <p><strong>${escapeHtml(periodLabel)}</strong></p>
+                <table>
+                  <tr><th>#</th><th>Atleta</th><th>✔ Pres.</th><th>J Just.</th><th>✖ Falta</th><th>% Assid.</th></tr>
+                  $rows
+                </table>
+            """.trimIndent()
+
+            OfficialSheetContent(
+                title = title,
+                htmlBody = wrapHtmlDocument(title, body),
+                jobName = "Futsal_Presencas_${tab.label}",
+                previewData = SheetPreviewData.AttendanceReport(
+                    tipo = tab.label,
+                    periodLabel = periodLabel,
+                    rows = visible,
+                    summaryRows = summaryRows
+                )
+            )
+        }
     }
 
     fun buildContactsReport(contacts: List<ContactEntry>): OfficialSheetContent {
@@ -240,10 +310,50 @@ object ReportGenerator {
         return sb.toString().trim()
     }
 
-    fun buildAttendanceWhatsAppText(tipo: String, attendance: List<AttendancePlayer>): String {
-        val list = attendance.filter { it.name.isNotBlank() }
-            .joinToString("\n") { "#${it.num} ${it.name}: ${it.mark.symbol}" }
-        return "📋 *MAPA DE PRESENÇAS (${tipo.uppercase()})*\n$list"
+    fun buildAttendanceWhatsAppText(
+        tab: com.example.data.AttendanceTab,
+        attendance: List<AttendancePlayer>,
+        weekStartIso: String,
+        selectedMonthYear: Pair<Int, Int>,
+        records: Map<String, com.example.data.AttendanceMark>
+    ): String {
+        return when (tab) {
+            com.example.data.AttendanceTab.SEMANAL -> {
+                val rangeLabel = AttendanceDateUtils.formatWeekRangeLabel(weekStartIso)
+                val days = AttendanceDateUtils.weekDays(weekStartIso)
+                val header = days.joinToString(" | ") { "${it.shortName} ${it.dayNumber}" }
+                val rows = attendance.filter { it.name.isNotBlank() }.joinToString("\n") { a ->
+                    val marks = days.joinToString(" ") { d ->
+                        val m = records[AttendanceDateUtils.recordKey(weekStartIso, a.slot, d.dayIndex)]
+                            ?: com.example.data.AttendanceMark.NONE
+                        m.symbol
+                    }
+                    val conv = if (a.convocado) " [Conv.]" else ""
+                    "#${a.num} ${a.name}: $marks$conv"
+                }
+                "📋 *MAPA DE PRESENÇAS (SEMANAL)*\n📅 *$rangeLabel*\nDias: $header\n\n$rows\n\n_(✔ Presente | J Justificada | ✖ Falta | — Sem ativ.)_"
+            }
+            com.example.data.AttendanceTab.MENSAL -> {
+                val label = AttendanceDateUtils.formatMonthYearLabel(selectedMonthYear.first, selectedMonthYear.second)
+                val summary = AttendanceDateUtils.computeMonthSummary(
+                    attendance, records, selectedMonthYear.first, selectedMonthYear.second
+                )
+                val rows = summary.joinToString("\n") { r ->
+                    val pct = if (r.totalSessions > 0) "${r.attendancePercent}%" else "—"
+                    "#${r.num} ${r.name}: ✔${r.presentCount} | J${r.justifiedCount} | ✖${r.absentCount} | $pct"
+                }
+                "📋 *PRESENÇAS — MENSAL ($label)*\n\n$rows"
+            }
+            com.example.data.AttendanceTab.ANUAL -> {
+                val weeks = AttendanceDateUtils.countRecordedWeeks(records)
+                val summary = AttendanceDateUtils.computeAnnualSummary(attendance, records)
+                val rows = summary.joinToString("\n") { r ->
+                    val pct = if (r.totalSessions > 0) "${r.attendancePercent}%" else "—"
+                    "#${r.num} ${r.name}: ✔${r.presentCount} | J${r.justifiedCount} | ✖${r.absentCount} | $pct"
+                }
+                "📋 *PRESENÇAS — ANUAL ($weeks semana${if (weeks == 1) "" else "s"})*\n\n$rows"
+            }
+        }
     }
 
     fun buildContactsWhatsAppText(contacts: List<ContactEntry>): String {

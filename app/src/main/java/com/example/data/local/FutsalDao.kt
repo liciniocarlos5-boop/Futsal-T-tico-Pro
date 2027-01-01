@@ -48,6 +48,27 @@ interface FutsalDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAttendance(players: List<AttendancePlayerEntity>)
 
+    @Query("SELECT * FROM attendance_records")
+    suspend fun getAttendanceRecords(): List<AttendanceRecordEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAttendanceRecord(record: AttendanceRecordEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAttendanceRecords(records: List<AttendanceRecordEntity>)
+
+    @Query("DELETE FROM attendance_records WHERE weekStartIso = :weekStartIso AND slot = :slot AND dayIndex = :dayIndex")
+    suspend fun deleteAttendanceRecord(weekStartIso: String, slot: Int, dayIndex: Int)
+
+    @Query("DELETE FROM attendance_records")
+    suspend fun clearAttendanceRecords()
+
+    @Transaction
+    suspend fun replaceAttendanceRecordsAtomic(records: List<AttendanceRecordEntity>) {
+        clearAttendanceRecords()
+        if (records.isNotEmpty()) insertAttendanceRecords(records)
+    }
+
     @Query("SELECT * FROM contacts ORDER BY slot ASC")
     suspend fun getContacts(): List<ContactEntity>
 

@@ -21,10 +21,11 @@ import com.example.ui.theme.LedGreen
         GoalLogEntity::class,
         HomeGoalEventEntity::class,
         AttendancePlayerEntity::class,
+        AttendanceRecordEntity::class,
         ContactEntity::class,
         TacticalSchemeEntity::class
     ],
-    version = 10,
+    version = 11,
     exportSchema = false
 )
 abstract class FutsalDatabase : RoomDatabase() {
@@ -116,6 +117,22 @@ abstract class FutsalDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_10_11 = object : Migration(10, 11) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS attendance_records (
+                        weekStartIso TEXT NOT NULL,
+                        slot INTEGER NOT NULL,
+                        dayIndex INTEGER NOT NULL,
+                        markSymbol TEXT NOT NULL,
+                        PRIMARY KEY(weekStartIso, slot, dayIndex)
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
         fun getInstance(context: Context): FutsalDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -132,7 +149,8 @@ abstract class FutsalDatabase : RoomDatabase() {
                         MIGRATION_6_7,
                         MIGRATION_7_8,
                         MIGRATION_8_9,
-                        MIGRATION_9_10
+                        MIGRATION_9_10,
+                        MIGRATION_10_11
                     )
                     .build().also { INSTANCE = it }
             }

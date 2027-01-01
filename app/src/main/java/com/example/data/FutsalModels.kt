@@ -221,6 +221,7 @@ enum class AttendanceTab(val label: String) {
 }
 
 enum class AttendanceMark(val symbol: String, val label: String) {
+    NONE("—", "Sem atividade"),
     PRESENT("✔", "Presente"),
     JUSTIFIED("J", "Justificada"),
     ABSENT("✖", "Falta");
@@ -232,8 +233,21 @@ enum class AttendanceMark(val symbol: String, val label: String) {
 
     companion object {
         fun fromSymbol(symbol: String): AttendanceMark =
-            entries.firstOrNull { it.symbol == symbol } ?: PRESENT
+            entries.firstOrNull { it.symbol == symbol } ?: NONE
     }
+}
+
+data class AttendanceSummaryRow(
+    val slot: Int,
+    val num: String,
+    val name: String,
+    val presentCount: Int,
+    val justifiedCount: Int,
+    val absentCount: Int
+) {
+    val totalSessions: Int get() = presentCount + justifiedCount + absentCount
+    val attendancePercent: Int
+        get() = if (totalSessions > 0) ((presentCount * 100f) / totalSessions).toInt() else 0
 }
 
 enum class HomeGoalEventType {
@@ -369,7 +383,11 @@ sealed interface SheetPreviewData {
 
     data class AttendanceReport(
         val tipo: String,
-        val rows: List<AttendancePlayer>
+        val periodLabel: String,
+        val rows: List<AttendancePlayer>,
+        val weekStartIso: String = "",
+        val weekRecords: Map<String, AttendanceMark> = emptyMap(),
+        val summaryRows: List<AttendanceSummaryRow> = emptyList()
     ) : SheetPreviewData
 
     data class ContactsReport(
@@ -417,13 +435,19 @@ data class FutsalUiState(
     val nextEventId: Long = 1L,
     val selectedCourtIdx: Int? = null,
     val attendanceTab: AttendanceTab = AttendanceTab.SEMANAL,
+    val selectedWeekStartIso: String = com.example.util.AttendanceDateUtils.currentWeekStartIso(),
+    val selectedMonthYear: Pair<Int, Int> = com.example.util.AttendanceDateUtils.currentYearMonth(),
     val attendance: List<AttendancePlayer> = FutsalDefaults.defaultAttendance(),
+    val attendanceRecords: Map<String, AttendanceMark> = emptyMap(),
     val contacts: List<ContactEntry> = FutsalDefaults.defaultContacts(),
     val selectedTacticSection: TacticalCategory = TacticalCategory.CANTOS,
     val tacticalSchemes: List<TacticalScheme> = emptyList(),
     val officialSheet: OfficialSheetContent? = null,
     val isLoaded: Boolean = false
 ) {
+    fun attendanceMark(weekStartIso: String, slot: Int, dayIndex: Int): AttendanceMark =
+        attendanceRecords[com.example.util.AttendanceDateUtils.recordKey(weekStartIso, slot, dayIndex)]
+            ?: AttendanceMark.NONE
     val homeGoals: Int get() = p1.homeGoals + p2.homeGoals
     val awayGoals: Int get() = p1.awayGoals + p2.awayGoals
     val currentHalf: HalfState get() = if (period == 1) p1 else p2

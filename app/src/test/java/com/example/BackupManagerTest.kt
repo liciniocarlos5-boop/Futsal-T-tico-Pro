@@ -46,6 +46,11 @@ class BackupManagerTest {
             attendance = FutsalUiState().attendance.mapIndexed { idx, a ->
                 if (idx == 0) a.copy(mark = AttendanceMark.JUSTIFIED, convocado = true, shiftLimitSec = 240) else a
             },
+            attendanceRecords = mapOf(
+                com.example.util.AttendanceDateUtils.recordKey("2026-12-28", 0, 0) to AttendanceMark.PRESENT,
+                com.example.util.AttendanceDateUtils.recordKey("2026-12-28", 0, 3) to AttendanceMark.JUSTIFIED,
+                com.example.util.AttendanceDateUtils.recordKey("2027-01-04", 2, 5) to AttendanceMark.ABSENT
+            ),
             contacts = FutsalUiState().contacts.mapIndexed { idx, c ->
                 if (idx == 0) c.copy(notes = "Asma") else c
             }
@@ -83,6 +88,10 @@ class BackupManagerTest {
         assertTrue(restored.players[5].yc)
         assertEquals(AttendanceMark.JUSTIFIED, restored.attendance[0].mark)
         assertEquals(240, restored.attendance[0].shiftLimitSec)
+        assertEquals(AttendanceMark.PRESENT, restored.attendanceMark("2026-12-28", 0, 0))
+        assertEquals(AttendanceMark.JUSTIFIED, restored.attendanceMark("2026-12-28", 0, 3))
+        assertEquals(AttendanceMark.ABSENT, restored.attendanceMark("2027-01-04", 2, 5))
+        assertEquals(AttendanceMark.NONE, restored.attendanceMark("2026-12-28", 0, 1))
         assertEquals("Asma", restored.contacts[0].notes)
         assertNotNull(restored.crestPath)
 

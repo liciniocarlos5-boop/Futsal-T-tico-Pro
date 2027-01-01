@@ -356,6 +356,49 @@ class FutsalViewModel(application: Application) : AndroidViewModel(application) 
         persistAttendance()
     }
 
+    fun shiftAttendanceWeek(deltaWeeks: Int) {
+        _uiState.update { s ->
+            s.copy(
+                selectedWeekStartIso = com.example.util.AttendanceDateUtils.shiftWeek(
+                    s.selectedWeekStartIso,
+                    deltaWeeks
+                )
+            )
+        }
+    }
+
+    fun goToCurrentAttendanceWeek() {
+        _uiState.update {
+            it.copy(selectedWeekStartIso = com.example.util.AttendanceDateUtils.currentWeekStartIso())
+        }
+    }
+
+    fun shiftAttendanceMonth(deltaMonths: Int) {
+        _uiState.update { s ->
+            val (y, m) = s.selectedMonthYear
+            s.copy(selectedMonthYear = com.example.util.AttendanceDateUtils.shiftMonth(y, m, deltaMonths))
+        }
+    }
+
+    fun cycleAttendanceDayMark(slot: Int, dayIndex: Int) {
+        val current = _uiState.value
+        val weekIso = current.selectedWeekStartIso
+        val key = com.example.util.AttendanceDateUtils.recordKey(weekIso, slot, dayIndex)
+        val nextMark = (current.attendanceRecords[key] ?: AttendanceMark.NONE).next()
+        _uiState.update { s ->
+            val nextMap = s.attendanceRecords.toMutableMap()
+            if (nextMark == AttendanceMark.NONE) {
+                nextMap.remove(key)
+            } else {
+                nextMap[key] = nextMark
+            }
+            s.copy(attendanceRecords = nextMap)
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.saveAttendanceRecord(weekIso, slot, dayIndex, nextMark)
+        }
+    }
+
     fun cycleAttendanceMark(slot: Int) {
         _uiState.update { s ->
             s.copy(attendance = s.attendance.map {
@@ -452,6 +495,7 @@ class FutsalViewModel(application: Application) : AndroidViewModel(application) 
             }
             s.copy(
                 attendance = clearedAtt,
+                attendanceRecords = emptyMap(),
                 players = clearedPlayers,
                 goalLog = emptyList(),
                 homeGoalEvents = emptyList(),
@@ -601,7 +645,14 @@ class FutsalViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun openAttendanceReport(tipo: String) {
-        val sheet = ReportGenerator.buildAttendanceReport(tipo, _uiState.value.attendance)
+        val s = _uiState.value
+        val sheet = ReportGenerator.buildAttendanceReport(
+            tab = s.attendanceTab,
+            attendance = s.attendance,
+            weekStartIso = s.selectedWeekStartIso,
+            selectedMonthYear = s.selectedMonthYear,
+            records = s.attendanceRecords
+        )
         _uiState.update { it.copy(officialSheet = sheet) }
     }
 

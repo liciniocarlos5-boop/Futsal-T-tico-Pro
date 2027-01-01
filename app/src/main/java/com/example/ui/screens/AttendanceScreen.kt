@@ -77,8 +77,14 @@ import com.example.ui.theme.SurfaceSubtle
 import com.example.ui.theme.SurfaceWhite
 import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextPrimary
+import com.example.ui.components.MonthNavigatorBar
+import com.example.ui.components.RealAttendanceSummaryTable
+import com.example.ui.components.WeekDaysMarkGrid
+import com.example.ui.components.WeekNavigatorBar
 import com.example.ui.theme.TextSecondary
+import com.example.util.AttendanceDateUtils
 import com.example.util.ReportGenerator
+import com.example.util.WeekDayInfo
 
 @Composable
 fun AttendanceScreen(
@@ -90,6 +96,10 @@ fun AttendanceScreen(
     onUpdateName: (Int, String) -> Unit,
     onToggleGr: (Int) -> Unit,
     onCycleMark: (Int) -> Unit,
+    onCycleDayMark: (Int, Int) -> Unit = { _, _ -> },
+    onShiftWeek: (Int) -> Unit = {},
+    onGoToday: () -> Unit = {},
+    onShiftMonth: (Int) -> Unit = {},
     onToggleConvocado: (Int) -> Unit,
     onApplyConvocados: () -> Unit,
     onClearAll: () -> Unit,
@@ -101,6 +111,23 @@ fun AttendanceScreen(
     val context = LocalContext.current
     var showClearDialog by remember { mutableStateOf(false) }
     var editingShiftAthlete by remember { mutableStateOf<AttendancePlayer?>(null) }
+    val currentWeekIso = remember { AttendanceDateUtils.currentWeekStartIso() }
+    val weekDays = remember(state.selectedWeekStartIso) {
+        AttendanceDateUtils.weekDays(state.selectedWeekStartIso)
+    }
+    val (selYear, selMonth) = state.selectedMonthYear
+    val activeDaysInMonth = remember(state.attendanceRecords, selYear, selMonth) {
+        AttendanceDateUtils.countActiveDaysInMonth(state.attendanceRecords, selYear, selMonth)
+    }
+    val monthlySummary = remember(state.attendance, state.attendanceRecords, selYear, selMonth) {
+        AttendanceDateUtils.computeMonthSummary(state.attendance, state.attendanceRecords, selYear, selMonth)
+    }
+    val annualSummary = remember(state.attendance, state.attendanceRecords) {
+        AttendanceDateUtils.computeAnnualSummary(state.attendance, state.attendanceRecords)
+    }
+    val recordedWeeksCount = remember(state.attendanceRecords) {
+        AttendanceDateUtils.countRecordedWeeks(state.attendanceRecords)
+    }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -147,6 +174,16 @@ fun AttendanceScreen(
                     Spacer(modifier = Modifier.height(10.dp))
 
                     if (state.attendanceTab == AttendanceTab.SEMANAL) {
+                        WeekNavigatorBar(
+                            weekStartIso = state.selectedWeekStartIso,
+                            isCurrentWeek = state.selectedWeekStartIso == currentWeekIso,
+                            onPrevWeek = { onShiftWeek(-1) },
+                            onGoToday = onGoToday,
+                            onNextWeek = { onShiftWeek(1) }
+                        )
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -217,6 +254,26 @@ fun AttendanceScreen(
                             )
                         }
 
+                        Spacer(modifier = Modifier.height(6.dp))
+
+                        Text(
+                            text = "Toca num dia:  — Sem ativ.   ✔ Presente   J Justif.   ✖ Falta",
+                            fontSize = 10.sp,
+                            color = TextMuted,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        Spacer(modifier = Modifier.height(6.dp))
+                    } else if (state.attendanceTab == AttendanceTab.MENSAL) {
+                        MonthNavigatorBar(
+                            year = selYear,
+                            month = selMonth,
+                            activeDaysCount = activeDaysInMonth,
+                            onPrevMonth = { onShiftMonth(-1) },
+                            onNextMonth = { onShiftMonth(1) }
+                        )
+
                         Spacer(modifier = Modifier.height(8.dp))
                     }
 
@@ -231,8 +288,11 @@ fun AttendanceScreen(
                             color = ActionGreen,
                             onClick = {
                                 val txt = ReportGenerator.buildAttendanceWhatsAppText(
-                                    state.attendanceTab.label,
-                                    state.attendance
+                                    tab = state.attendanceTab,
+                                    attendance = state.attendance,
+                                    weekStartIso = state.selectedWeekStartIso,
+                                    selectedMonthYear = state.selectedMonthYear,
+                                    records = state.attendanceRecords
                                 )
                                 ReportGenerator.shareToWhatsApp(context, txt)
                             },
@@ -256,18 +316,33 @@ fun AttendanceScreen(
             items(state.attendance, key = { it.slot }) { athlete ->
                 AttendanceRowCard(
                     athlete = athlete,
+                    weekStartIso = state.selectedWeekStartIso,
+                    weekDays = weekDays,
+                    records = state.attendanceRecords,
                     onUpdateNum = { onUpdateNum(athlete.slot, it) },
                     onUpdateName = { onUpdateName(athlete.slot, it) },
                     onToggleGr = { onToggleGr(athlete.slot) },
                     onToggleLock = { onToggleLock(athlete.slot) },
-                    onCycleMark = { onCycleMark(athlete.slot) },
+                    onCycleDayMark = { dayIdx -> onCycleDayMark(athlete.slot, dayIdx) },
                     onToggleConvocado = { onToggleConvocado(athlete.slot) },
                     onEditShiftLimit = { editingShiftAthlete = athlete }
                 )
             }
+        } else if (state.attendanceTab == AttendanceTab.MENSAL) {
+            item(key = "monthly_summary_table") {
+                RealAttendanceSummaryTable(
+                    title = "Resumo Mensal — ${AttendanceDateUtils.formatMonthYearLabel(selYear, selMonth)}",
+                    subtitle = "${monthlySummary.size} atletas • $activeDaysInMonth dia${if (activeDaysInMonth == 1) "" else "s"} com registo neste mês",
+                    rows = monthlySummary
+                )
+            }
         } else {
-            item(key = "summary_table") {
-                AttendanceSummaryTable(attendance = state.attendance, tipo = state.attendanceTab.label)
+            item(key = "annual_summary_table") {
+                RealAttendanceSummaryTable(
+                    title = "Resumo Anual Acumulado",
+                    subtitle = "${annualSummary.size} atletas • $recordedWeeksCount semana${if (recordedWeeksCount == 1) "" else "s"} registada${if (recordedWeeksCount == 1) "" else "s"} na época",
+                    rows = annualSummary
+                )
             }
         }
     }
@@ -314,11 +389,14 @@ fun AttendanceScreen(
 @Composable
 private fun AttendanceRowCard(
     athlete: AttendancePlayer,
+    weekStartIso: String,
+    weekDays: List<WeekDayInfo>,
+    records: Map<String, AttendanceMark>,
     onUpdateNum: (String) -> Unit,
     onUpdateName: (String) -> Unit,
     onToggleGr: () -> Unit,
     onToggleLock: () -> Unit,
-    onCycleMark: () -> Unit,
+    onCycleDayMark: (Int) -> Unit,
     onToggleConvocado: () -> Unit,
     onEditShiftLimit: () -> Unit
 ) {
@@ -426,36 +504,6 @@ private fun AttendanceRowCard(
                 )
             }
 
-            // Mark cycle button (✔ / J / ✖)
-            val markColor = when (athlete.mark) {
-                AttendanceMark.PRESENT -> ActionGreen
-                AttendanceMark.JUSTIFIED -> Color(0xFFD97706)
-                AttendanceMark.ABSENT -> ActionRed
-            }
-            Box(
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .clickable { onCycleMark() }
-                    .semantics { contentDescription = "Estado ${athlete.mark.label}" },
-                contentAlignment = Alignment.Center
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(width = 30.dp, height = 30.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(markColor.copy(alpha = 0.14f))
-                        .border(1.dp, markColor, RoundedCornerShape(6.dp)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = athlete.mark.symbol,
-                        color = markColor,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 13.sp
-                    )
-                }
-            }
-
             // Inline consecutive shift timer icon (only for convocados)
             if (athlete.convocado) {
                 val hasLimit = athlete.shiftLimitSec > 0
@@ -531,6 +579,15 @@ private fun AttendanceRowCard(
                 colors = CheckboxDefaults.colors(checkedColor = MaterialTheme.colorScheme.primary)
             )
         }
+        HorizontalDivider(thickness = 0.6.dp, color = BorderLight)
+        WeekDaysMarkGrid(
+            slot = athlete.slot,
+            athleteName = athlete.name.ifBlank { "Atleta" },
+            weekStartIso = weekStartIso,
+            weekDays = weekDays,
+            records = records,
+            onCycleDayMark = onCycleDayMark
+        )
     }
 }
 
@@ -682,62 +739,7 @@ private fun ShiftLimitDialog(
     )
 }
 
-@Composable
-private fun AttendanceSummaryTable(attendance: List<AttendancePlayer>, tipo: String) {
-    val visible = attendance.filter { it.name.isNotBlank() }
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
-        shape = RoundedCornerShape(12.dp)
-    ) {
-        Column(modifier = Modifier.padding(10.dp)) {
-            Text(
-                text = "Resumo $tipo (${visible.size} atletas)",
-                fontFamily = SpaceGroteskFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 14.sp,
-                color = TextPrimary,
-                modifier = Modifier.padding(bottom = 8.dp)
-            )
-            // Table header
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(SurfaceMuted)
-                    .padding(horizontal = 8.dp, vertical = 6.dp)
-            ) {
-                Text("#", modifier = Modifier.width(30.dp), fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                Text("Atleta", modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                Text("✔", modifier = Modifier.width(28.dp), fontWeight = FontWeight.Bold, fontSize = 11.sp, textAlign = TextAlign.Center)
-                Text("J", modifier = Modifier.width(28.dp), fontWeight = FontWeight.Bold, fontSize = 11.sp, textAlign = TextAlign.Center)
-                Text("✖", modifier = Modifier.width(28.dp), fontWeight = FontWeight.Bold, fontSize = 11.sp, textAlign = TextAlign.Center)
-                Text("%", modifier = Modifier.width(42.dp), fontWeight = FontWeight.Bold, fontSize = 11.sp, textAlign = TextAlign.End)
-            }
-            HorizontalDivider(color = BorderLight)
-            visible.forEachIndexed { idx, a ->
-                val p = if (a.mark == AttendanceMark.PRESENT) 1 else 0
-                val j = if (a.mark == AttendanceMark.JUSTIFIED) 1 else 0
-                val f = if (a.mark == AttendanceMark.ABSENT) 1 else 0
-                val pct = if (p == 1) "100%" else "0%"
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(if (idx % 2 == 1) SurfaceSubtle else SurfaceWhite)
-                        .padding(horizontal = 8.dp, vertical = 7.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(a.num, modifier = Modifier.width(30.dp), fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    Text(a.name, modifier = Modifier.weight(1f), fontSize = 12.sp, color = TextPrimary)
-                    Text("$p", modifier = Modifier.width(28.dp), fontSize = 12.sp, textAlign = TextAlign.Center, color = ActionGreen)
-                    Text("$j", modifier = Modifier.width(28.dp), fontSize = 12.sp, textAlign = TextAlign.Center, color = Color(0xFFD97706))
-                    Text("$f", modifier = Modifier.width(28.dp), fontSize = 12.sp, textAlign = TextAlign.Center, color = ActionRed)
-                    Text(pct, modifier = Modifier.width(42.dp), fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
-                }
-                HorizontalDivider(color = BorderLight)
-            }
-        }
-    }
-}
+
 
 @Composable
 internal fun SmallOutlineAction(

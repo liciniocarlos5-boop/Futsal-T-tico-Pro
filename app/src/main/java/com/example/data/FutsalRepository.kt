@@ -1,6 +1,7 @@
 package com.example.data
 
 import com.example.data.local.AttendancePlayerEntity
+import com.example.data.local.AttendanceRecordEntity
 import com.example.data.local.ContactEntity
 import com.example.data.local.FutsalDao
 import com.example.data.local.GoalLogEntity
@@ -10,6 +11,7 @@ import com.example.data.local.MatchStateEntity
 import com.example.data.local.TacticalSchemeEntity
 import com.example.ui.theme.DefaultBackgroundSlate
 import com.example.ui.theme.DefaultPrimaryBlue
+import com.example.util.AttendanceDateUtils
 
 class FutsalRepository(private val dao: FutsalDao) {
 
@@ -28,6 +30,13 @@ class FutsalRepository(private val dao: FutsalDao) {
         val homeGoalEvents = dao.getHomeGoalEvents().map { it.toDomain() }
         val attendance = dao.getAttendance().map { it.toDomain() }
             .ifEmpty { FutsalDefaults.defaultAttendance() }
+        val attendanceRecords = dao.getAttendanceRecords()
+            .mapNotNull { rec ->
+                val mark = AttendanceMark.fromSymbol(rec.markSymbol)
+                if (mark == AttendanceMark.NONE) null
+                else AttendanceDateUtils.recordKey(rec.weekStartIso, rec.slot, rec.dayIndex) to mark
+            }
+            .toMap()
         val contacts = dao.getContacts().map { it.toDomain() }
             .ifEmpty { FutsalDefaults.defaultContacts() }
         val tacticalSchemes = dao.getTacticalSchemes().map { it.toDomain() }
@@ -78,6 +87,7 @@ class FutsalRepository(private val dao: FutsalDao) {
             homeGoalEvents = homeGoalEvents,
             nextEventId = state.nextEventId,
             attendance = attendance,
+            attendanceRecords = attendanceRecords,
             contacts = contacts,
             tacticalSchemes = tacticalSchemes,
             isLoaded = true
@@ -196,6 +206,12 @@ class FutsalRepository(private val dao: FutsalDao) {
             attendance = attendanceEntities,
             contacts = contactEntities
         )
+        val recordEntities = state.attendanceRecords.mapNotNull { (key, mark) ->
+            if (mark == AttendanceMark.NONE) return@mapNotNull null
+            val (weekIso, slot, dayIdx) = AttendanceDateUtils.parseRecordKey(key) ?: return@mapNotNull null
+            AttendanceRecordEntity(weekIso, slot, dayIdx, mark.symbol)
+        }
+        dao.replaceAttendanceRecordsAtomic(recordEntities)
     }
 
     suspend fun saveMatchTick(state: FutsalUiState) {
@@ -280,6 +296,18 @@ class FutsalRepository(private val dao: FutsalDao) {
         dao.upsertAttendance(list.map {
             AttendancePlayerEntity(it.slot, it.num, it.name, it.isGr, it.mark.symbol, it.convocado, it.shiftLimitSec)
         })
+    }
+
+    suspend fun saveAttendanceRecord(weekStartIso: String, slot: Int, dayIndex: Int, mark: AttendanceMark) {
+        if (mark == AttendanceMark.NONE) {
+            dao.deleteAttendanceRecord(weekStartIso, slot, dayIndex)
+        } else {
+            dao.upsertAttendanceRecord(AttendanceRecordEntity(weekStartIso, slot, dayIndex, mark.symbol))
+        }
+    }
+
+    suspend fun clearAttendanceRecords() {
+        dao.clearAttendanceRecords()
     }
 
     suspend fun saveContacts(list: List<ContactEntry>) {

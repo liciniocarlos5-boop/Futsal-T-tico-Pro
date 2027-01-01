@@ -98,6 +98,17 @@ data class AttendancePlayerEntity(
     val shiftLimitSec: Int
 )
 
+@Entity(
+    tableName = "attendance_records",
+    primaryKeys = ["weekStartIso", "slot", "dayIndex"]
+)
+data class AttendanceRecordEntity(
+    val weekStartIso: String,
+    val slot: Int,
+    val dayIndex: Int,
+    val markSymbol: String
+)
+
 @Entity(tableName = "contacts")
 data class ContactEntity(
     @PrimaryKey val slot: Int,

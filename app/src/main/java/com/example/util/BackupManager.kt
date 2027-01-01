@@ -151,6 +151,19 @@ object BackupManager {
         }
         root.put("attendance", attArr)
 
+        val recordsArr = JSONArray()
+        state.attendanceRecords.forEach { (key, mark) ->
+            if (mark == AttendanceMark.NONE) return@forEach
+            val parsed = AttendanceDateUtils.parseRecordKey(key) ?: return@forEach
+            recordsArr.put(JSONObject().apply {
+                put("weekStartIso", parsed.first)
+                put("slot", parsed.second)
+                put("dayIndex", parsed.third)
+                put("mark", mark.symbol)
+            })
+        }
+        root.put("attendanceRecords", recordsArr)
+
         val contactsArr = JSONArray()
         state.contacts.forEach { c ->
             contactsArr.put(JSONObject().apply {
@@ -255,6 +268,19 @@ object BackupManager {
             )
         }.ifEmpty { current.attendance }
 
+        val recordsArr = root.optJSONArray("attendanceRecords") ?: JSONArray()
+        val attendanceRecords = mutableMapOf<String, AttendanceMark>()
+        for (i in 0 until recordsArr.length()) {
+            val o = recordsArr.getJSONObject(i)
+            val weekIso = o.optString("weekStartIso", "")
+            val slot = o.optInt("slot", -1)
+            val dayIdx = o.optInt("dayIndex", -1)
+            val mark = AttendanceMark.fromSymbol(o.optString("mark", ""))
+            if (AttendanceDateUtils.isValidIsoDate(weekIso) && slot >= 0 && dayIdx in 0..6 && mark != AttendanceMark.NONE) {
+                attendanceRecords[AttendanceDateUtils.recordKey(weekIso, slot, dayIdx)] = mark
+            }
+        }
+
         val contactsArr = root.optJSONArray("contacts") ?: JSONArray()
         val contacts = (0 until contactsArr.length()).map { i ->
             val o = contactsArr.getJSONObject(i)
@@ -328,6 +354,7 @@ object BackupManager {
             nextEventId = nextId,
             selectedCourtIdx = null,
             attendance = attendance,
+            attendanceRecords = attendanceRecords,
             contacts = contacts,
             officialSheet = null,
             isLoaded = true
